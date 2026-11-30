@@ -147,13 +147,6 @@ int main(int argc, char **argv) {
             "do more.",
             "AI  •  cybersecurity  •  identity  •  enterprise technology",
             "Harrison Greanias"
-        },
-        {
-            "breach-blindspots-social.png",
-            "The breach is rarely the lesson.",
-            "The entry path is.",
-            "Sourced enterprise security research",
-            "Loungeless  •  Harrison Greanias"
         }
     };
 

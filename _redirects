@@ -1,0 +1,3 @@
+# Redirect retired Breach Blindspots page cleanly to the homepage.
+/breach-blindspots / 301
+/breach-blindspots.html / 301
