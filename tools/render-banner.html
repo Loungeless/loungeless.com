@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Loungeless 1600x900 Mobile-First Banner Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  body { background: #07090d; color: #eef1f5; font-family: 'Inter', sans-serif; padding: 24px; }
+  .controls { max-width: 960px; margin: 0 auto 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #9ba3af; }
+  input, textarea { background: #12171f; color: #eef1f5; border: 1px solid #252d39; border-radius: 6px; padding: 8px 10px; font-family: inherit; font-size: 14px; }
+  button { background: #eb6a38; color: #0b0e13; font-weight: 600; border: none; border-radius: 6px; padding: 10px 18px; cursor: pointer; font-size: 14px; }
+  canvas { max-width: 960px; width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #252d39; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <label>Badge Pill <input id="pill" value="IDENTITY · FRAUD"></label>
+  <label>Footer Right Domain <input id="footerRight" value="loungeless.com"></label>
+  <label>Headline (2-3 large lines for 390px mobile feeds) <textarea id="headline" rows="3">eSIM Cut the
+SIM-Swap Window
+Under 5 Minutes</textarea></label>
+  <label>Subtitle (1 concise line) <textarea id="subtitle" rows="2">FBI tables log ~971 swaps. Banks eat $17B in takeovers.</textarea></label>
+  <label style="grid-column: span 2;">Dashed Callout Strip (1 punchy monospace line) <input id="callout" value="POST /v0.1/identity-insights   sim_swap: 4m -> Step up KYC"></label>
+  <div style="display:flex;align-items:flex-end;gap:10px;">
+    <button type="button" id="downloadBtn">Download 1600x900 PNG</button>
+  </div>
+</div>
+<canvas id="banner" width="1600" height="900"></canvas>
+<script>
+const canvas = document.getElementById('banner');
+const ctx = canvas.getContext('2d');
+const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+
+async function render() {
+  await Promise.all([
+    document.fonts.load('400 38px Inter'),
+    document.fonts.load('600 26px Inter'),
+    document.fonts.load('700 96px Inter'),
+    document.fonts.load('600 31px "JetBrains Mono"'),
+  ]);
+  await document.fonts.ready;
+
+  const pillText = document.getElementById('pill').value.trim();
+  const hLines = document.getElementById('headline').value.split('\n').filter(Boolean);
+  const subText = document.getElementById('subtitle').value.trim();
+  const callout = document.getElementById('callout').value.trim();
+  const footerRight = document.getElementById('footerRight').value.trim();
+
+  ctx.fillStyle = '#0b0e13';
+  ctx.fillRect(0, 0, 1600, 900);
+
+  ctx.strokeStyle = 'rgba(37, 45, 57, 0.25)';
+  ctx.lineWidth = 1;
+  for (let x = 80; x < 1600; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 900); ctx.stroke(); }
+  for (let y = 80; y < 900; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1600, y); ctx.stroke(); }
+
+  ctx.font = '600 24px "JetBrains Mono"';
+  const pillW = ctx.measureText(pillText).width + 48;
+  ctx.fillStyle = '#eb6a38';
+  rr(108, 92, pillW, 52, 26); ctx.fill();
+  ctx.fillStyle = '#0b0e13'; ctx.textBaseline = 'middle';
+  ctx.fillText(pillText, 132, 119);
+
+  ctx.textBaseline = 'alphabetic';
+  const hSize = hLines.length >= 4 ? 82 : 96;
+  ctx.font = `700 ${hSize}px Inter`; ctx.fillStyle = '#eef1f5';
+  const startY = hLines.length >= 4 ? 258 : 282;
+  hLines.forEach((l, i) => ctx.fillText(l, 108, startY + i * (hSize + 12)));
+
+  ctx.font = '400 38px Inter'; ctx.fillStyle = '#9ba3af';
+  ctx.fillText(subText, 108, 588);
+
+  if (callout) {
+    ctx.fillStyle = 'rgba(235, 106, 56, 0.06)'; ctx.strokeStyle = '#eb6a38';
+    ctx.lineWidth = 2.5; ctx.setLineDash([10, 7]);
+    rr(108, 650, 1384, 108, 20); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '600 31px "JetBrains Mono"'; ctx.fillStyle = '#eef1f5';
+    ctx.fillText(callout, 144, 715);
+  }
+
+  ctx.font = '600 26px Inter'; ctx.fillStyle = '#eef1f5';
+  ctx.fillText('Harrison Greanias · Loungeless', 108, 832);
+  ctx.font = '600 26px "JetBrains Mono"'; ctx.fillStyle = '#eb6a38';
+  ctx.fillText(footerRight, 540, 832);
+}
+
+document.querySelectorAll('input, textarea').forEach(el => el.addEventListener('input', render));
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'loungeless-banner-1600x900.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+});
+window.addEventListener('load', render);
+</script>
+</body>
+</html>

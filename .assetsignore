@@ -4,3 +4,9 @@
 .gitignore
 wrangler.jsonc
 tools
+AGENTS.md
+GEMINI.md
+.agents
+identity-blindspots/scenarios.js
+identity-blindspots/sim-core.js
+identity-blindspots/arcade-icons.js

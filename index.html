@@ -7,7 +7,7 @@
     <meta name="description" content="Loungeless by Harrison Greanias: practical, skeptical analysis of AI, cybersecurity, telecom, identity, enterprise technology, and markets.">
     <meta name="author" content="Harrison Greanias">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <meta name="theme-color" content="#0a0a0b">
+    <meta name="theme-color" content="#0b0e13">
     <meta property="og:title" content="Loungeless | Enterprise AI, Security &amp; Trust">
     <meta property="og:description" content="Loungeless by Harrison Greanias: practical, skeptical analysis of AI, cybersecurity, telecom, identity, enterprise technology, and markets.">
     <meta property="og:url" content="https://loungeless.com/">
@@ -34,6 +34,10 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="me" href="https://loungeless.substack.com">
     <link rel="me" href="https://x.com/Loungeless">
+    <link rel="me" href="https://bsky.app/profile/loungeless.com">
+    <link rel="me" href="https://www.youtube.com/@LoungelessHQ">
+    <link rel="me" href="https://www.instagram.com/loungeless/">
+    <link rel="me" href="https://www.threads.com/@loungeless">
     <link rel="me" href="https://www.linkedin.com/in/harrisongreanias/">
     <link rel="me" href="https://github.com/Loungeless">
     <link rel="me" href="https://www.reddit.com/user/Loungeless/">
@@ -63,6 +67,10 @@
                 "sameAs": [
                     "https://loungeless.substack.com",
                     "https://x.com/Loungeless",
+                    "https://bsky.app/profile/loungeless.com",
+                    "https://www.youtube.com/@LoungelessHQ",
+                    "https://www.instagram.com/loungeless/",
+                    "https://www.threads.com/@loungeless",
                     "https://www.linkedin.com/in/harrisongreanias/",
                     "https://substack.com/@loungeless",
                     "https://github.com/Loungeless",
@@ -76,19 +84,19 @@
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
         :root {
-            --bg: #0a0a0b;
-            --bg-elevated: #111113;
-            --bg-card: #161618;
-            --border: #2a2a2e;
-            --border-hover: #3a3a40;
-            --text-primary: #e8e8ec;
-            --text-secondary: #9a9aa0;
-            --text-muted: #85858e;
-            --accent: #c8965a;
-            --accent-dim: rgba(200, 150, 90, 0.12);
-            --accent-hover: #d4a76b;
-            --link: #7aa2d4;
-            --link-hover: #9bb8e0;
+            --bg: #0b0e13;
+            --bg-elevated: #10151d;
+            --bg-card: #12171f;
+            --border: #252d39;
+            --border-hover: #364152;
+            --text-primary: #eef1f5;
+            --text-secondary: #9ba3af;
+            --text-muted: #7f8896;
+            --accent: #eb6a38;
+            --accent-dim: rgba(235, 106, 56, 0.14);
+            --accent-hover: #f47c4d;
+            --link: #7aa8e8;
+            --link-hover: #9dc0f2;
             --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
         }
@@ -113,7 +121,7 @@
 
         nav {
             position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-            background: rgba(10, 10, 11, 0.85);
+            background: rgba(11, 14, 19, 0.86);
             backdrop-filter: blur(12px);
             border-bottom: 1px solid var(--border);
         }
@@ -129,7 +137,7 @@
 
         section { max-width: 900px; margin: 0 auto; padding: 0 2rem; }
 
-        .hero { padding-top: 140px; padding-bottom: 80px; }
+        .hero { padding-top: 124px; padding-bottom: 52px; }
         .hero h1 { font-size: 2.8rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 1.25rem; }
         .hero h1 .accent { color: var(--accent); }
         .hero .subtitle { font-size: 1.15rem; color: var(--text-secondary); line-height: 1.65; max-width: 640px; margin-bottom: 2rem; }
@@ -146,7 +154,7 @@
         .divider { max-width: 900px; margin: 0 auto; padding: 0 2rem; }
         .divider hr { border: none; border-top: 1px solid var(--border); }
 
-        .start-here { padding-top: 80px; padding-bottom: 80px; }
+        .start-here { padding-top: 56px; padding-bottom: 72px; }
         .start-here .section-label { margin-bottom: 1rem; }
         .start-here h2 {
             max-width: 680px; font-size: 1.55rem; line-height: 1.35;
@@ -154,9 +162,131 @@
         }
         .start-intro {
             max-width: 700px; color: var(--text-secondary);
-            font-size: 1rem; line-height: 1.75; margin-bottom: 2rem;
+            font-size: 1rem; line-height: 1.75; margin-bottom: 1.75rem;
         }
-        .start-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+        .sim-feature-card {
+            background: linear-gradient(180deg, #131c2c 0%, #101622 100%);
+            border: 1px solid #2b3c57;
+            border-top: 2.5px solid var(--accent);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .sim-feature-card:hover {
+            border-color: #425e8a;
+            border-top-color: var(--accent-hover);
+        }
+        .sim-media-link {
+            position: relative;
+            display: block;
+            background: #0a1019;
+            border-bottom: 1px solid #22324a;
+            overflow: hidden;
+            text-decoration: none;
+        }
+        .sim-preview-video {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 3 / 1;
+            object-fit: cover;
+        }
+        .sim-live-pill {
+            position: absolute;
+            top: 0.75rem;
+            left: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.25rem 0.65rem;
+            border-radius: 99px;
+            background: rgba(11, 16, 25, 0.88);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            color: #d1fae5;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .sim-live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #34d399;
+        }
+        .sim-feature-body {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            padding: 1.25rem 1.5rem;
+        }
+        .sim-feature-copy { min-width: 0; }
+        .sim-feature-copy .card-eyebrow {
+            display: block;
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.35rem;
+        }
+        .sim-feature-copy h3 {
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            margin-bottom: 0.35rem;
+        }
+        .sim-feature-copy p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.55;
+            margin: 0;
+            max-width: 560px;
+        }
+        .sim-feature-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            flex-shrink: 0;
+        }
+        .sim-cta-primary,
+        .sim-cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.55rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .sim-cta-primary {
+            background: var(--accent);
+            color: var(--bg);
+            border: 1px solid var(--accent);
+        }
+        .sim-cta-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+        .sim-cta-secondary {
+            background: #172338;
+            color: var(--text-primary);
+            border: 1px solid #304566;
+        }
+        .sim-cta-secondary:hover {
+            border-color: #7aa8e8;
+            background: #1d2c46;
+        }
+        .start-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
         .start-card {
             display: flex; min-width: 0; flex-direction: column;
             background: var(--bg-card); border: 1px solid var(--border);
@@ -216,7 +346,7 @@
         }
 
         .connect { padding-top: 80px; padding-bottom: 120px; }
-        .connect-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
+        .connect-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
         .connect-card {
             display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
             padding: 1.5rem 1rem; background: var(--bg-card); border: 1px solid var(--border);
@@ -238,9 +368,12 @@
         @media (max-width: 768px) {
             .hero h1 { font-size: 2rem; }
             .hero .subtitle { font-size: 1rem; }
+            .sim-feature-body { flex-direction: column; align-items: stretch; gap: 1rem; padding: 1.15rem 1.25rem; }
+            .sim-feature-actions { flex-direction: row; flex-wrap: wrap; }
+            .sim-cta-primary, .sim-cta-secondary { flex: 1 1 140px; }
             .start-grid { grid-template-columns: 1fr; }
             .topics-grid { grid-template-columns: 1fr; }
-            .connect-grid { grid-template-columns: repeat(3, 1fr); }
+            .connect-grid { grid-template-columns: repeat(2, 1fr); }
             .nav-links { gap: 1rem; }
             .article-item:hover { margin: 0; padding: 1.5rem 0; }
         }
@@ -255,6 +388,7 @@
             .divider { padding: 0 1.25rem; }
             .hero-links { flex-direction: column; }
             .hero-links a { justify-content: center; }
+            .sim-live-pill { top: 0.4rem; left: 0.4rem; padding: 0.16rem 0.5rem; font-size: 0.6rem; }
             .start-here, .topics, .writing, .connect { padding-top: 50px; padding-bottom: 50px; }
             .topic-card { padding: 1.25rem; }
             .topic-card h3 { font-size: 0.95rem; }
@@ -280,6 +414,7 @@
         <a href="/" class="nav-brand">Lounge<span>less</span></a>
         <div class="nav-links">
             <a href="#start-here">Start Here</a>
+            <a href="/identity-blindspots/">Demo</a>
             <a href="#writing">Writing</a>
             <a href="#connect">Connect</a>
         </div>
@@ -297,8 +432,8 @@
             <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16"/><path d="M4 8h16"/><path d="M4 12l8 6 8-6"/></svg>
             Subscribe on Substack
         </a>
-        <a href="#start-here">
-            Start here
+        <a href="/identity-blindspots/">
+            Play: Identity Blindspots
             <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
         </a>
         <a href="https://x.com/Loungeless" target="_blank" rel="noopener">
@@ -317,7 +452,38 @@
 <section class="start-here" id="start-here" aria-labelledby="start-here-heading">
     <div class="section-label">Start Here</div>
     <h2 id="start-here-heading">The useful question is what happens after the demo.</h2>
-    <p class="start-intro">Begin with the second operator on a personal phone, or grab the AI-ready guide for Entra's MFA text cutoff. Ongoing analysis lives on Substack.</p>
+    <p class="start-intro">Try breaking a real authentication stack in the interactive simulator below, read about the second operator on a personal phone, or grab the AI-ready guide for Entra's MFA text cutoff.</p>
+
+    <div class="sim-feature-card">
+        <a class="sim-media-link" href="/identity-blindspots/" aria-label="Launch Identity Blindspots interactive two-gate simulator">
+            <video
+                class="sim-preview-video"
+                autoplay
+                loop
+                muted
+                playsinline
+                preload="metadata"
+                poster="/assets/identity-blindspots-preview.png"
+                aria-label="Looping preview of the Identity Blindspots 2D simulator showing green checkmark Good Users moving through the upper Express Lane while Scattered Spider, DPRK Worker, and SEC SIM Swap are stopped by Passkeys, Carrier Signals radar, and TS.43 step-up gates."
+            >
+                <source src="/assets/identity-blindspots-preview.mp4" type="video/mp4">
+                <img src="/assets/identity-blindspots-preview.png" alt="Preview of the Identity Blindspots 2D two-gate simulator showing Passkeys, Full Signals radar, and TS.43 step-up stopping real corporate breaches.">
+            </video>
+            <span class="sim-live-pill"><span class="sim-live-dot" aria-hidden="true"></span>Playable 2D Demo</span>
+        </a>
+        <div class="sim-feature-body">
+            <div class="sim-feature-copy">
+                <span class="card-eyebrow">Interactive Simulator &middot; Workforce &amp; Consumer</span>
+                <h3>Identity Blindspots</h3>
+                <p>Test Passkeys, composite Carrier Signals (SIM Swap, Scam Signal, KYC, Location), Silent Auth, and RCS against real hacks like Scattered Spider, DPRK fake hires, SMS pumping, and 5-minute eSIM takeovers.</p>
+            </div>
+            <div class="sim-feature-actions">
+                <a class="sim-cta-primary" href="/identity-blindspots/">Play Workforce &rarr;</a>
+                <a class="sim-cta-secondary" href="/identity-blindspots/?track=consumer">Consumer (B2C) &rarr;</a>
+            </div>
+        </div>
+    </div>
+
     <div class="start-grid">
         <a class="start-card" href="https://loungeless.substack.com/p/your-byod-mobile-policy-wasnt-built" target="_blank" rel="noopener">
             <span class="card-eyebrow">Read first</span>
@@ -330,12 +496,6 @@
             <h3>Entra ID BYOT: AI-ready guide</h3>
             <p>Fact-only implementation guide for Microsoft's February 1, 2027 SMS and voice MFA retirement, structured for AI coding assistants.</p>
             <span class="card-link">Open on GitHub &rarr;</span>
-        </a>
-        <a class="start-card" href="https://loungeless.substack.com" target="_blank" rel="noopener">
-            <span class="card-eyebrow">Follow the notebook</span>
-            <h3>New analysis on Substack</h3>
-            <p>AI systems, identity, communications infrastructure, security controls, and the economics of moving from demo to production.</p>
-            <span class="card-link">Visit the publication on Substack &rarr;</span>
         </a>
     </div>
 </section>
@@ -365,6 +525,21 @@
 <section class="writing" id="writing" aria-labelledby="writing-heading">
     <div class="section-label" id="writing-heading">Writing</div>
     <div class="article-list">
+        <article class="article-item">
+            <h3><a class="article-title-link" href="https://loungeless.substack.com/p/ai-didnt-crack-your-banks-sms-codes" target="_blank" rel="noopener">AI Didn't Crack Your Bank's SMS Codes. Here's Why US Companies Still Won't Quit Them.</a></h3>
+            <p class="article-desc">Frontier AI models sped up theoretical post-quantum lattice math, sparking encryption panic. None of it touches six-digit text codes, and in the US, one-cent unit economics explain why B2C apps aren't budging.</p>
+            <div class="article-meta"><span class="article-tag">Identity &middot; Telecom</span> December 2026</div>
+        </article>
+        <article class="article-item">
+            <h3><a class="article-title-link" href="https://loungeless.substack.com/p/technical-docs-should-not-be-written" target="_blank" rel="noopener">Technical Docs Should Not Be Written for Humans Anymore</a></h3>
+            <p class="article-desc">People read for the decision. Coding agents read to build. Why human-friendly vendor documentation breaks in production, and why I shipped two separate guides for Entra's MFA cutoff.</p>
+            <div class="article-meta"><span class="article-tag">AI in practice &middot; Developer tools</span> November 2026 &middot; <a href="https://github.com/Loungeless/entra-byot-vonage" target="_blank" rel="noopener" style="color: var(--text-muted); text-decoration: underline;">GitHub guide</a></div>
+        </article>
+        <article class="article-item">
+            <h3><a class="article-title-link" href="https://loungeless.substack.com/p/building-entra-id-byot-with-vonage" target="_blank" rel="noopener">Building Entra ID BYOT with Vonage Verify v2</a></h3>
+            <p class="article-desc">Wire contract, 10-step Azure Function setup, Graph PATCHes, RCS-first Verify workflow, sign-in log loop, and SIM swap check. Part 2 of 2.</p>
+            <div class="article-meta"><span class="article-tag">Identity &middot; MFA</span> November 2026 &middot; <a href="https://github.com/Loungeless/entra-byot-vonage" target="_blank" rel="noopener" style="color: var(--text-muted); text-decoration: underline;">GitHub guide</a></div>
+        </article>
         <article class="article-item">
             <h3><a class="article-title-link" href="https://loungeless.substack.com/p/microsoft-is-hanging-up-on-your-mfa" target="_blank" rel="noopener">Microsoft Is Hanging Up on Your MFA Texts</a></h3>
             <p class="article-desc">Entra ID stops sending SMS and voice MFA codes on February 1, 2027. What's retiring, which setups it skips, and how bring-your-own telephony works. Part 1 of 2.</p>
@@ -432,6 +607,34 @@
             <span>X / Twitter</span>
             <span class="connect-handle">@Loungeless</span>
         </a>
+        <a href="https://bsky.app/profile/loungeless.com" class="connect-card" target="_blank" rel="noopener">
+            <div class="connect-icon">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"/></svg>
+            </div>
+            <span>Bluesky</span>
+            <span class="connect-handle">@loungeless.com</span>
+        </a>
+        <a href="https://www.youtube.com/@LoungelessHQ" class="connect-card" target="_blank" rel="noopener">
+            <div class="connect-icon">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </div>
+            <span>YouTube</span>
+            <span class="connect-handle">@LoungelessHQ</span>
+        </a>
+        <a href="https://www.instagram.com/loungeless/" class="connect-card" target="_blank" rel="noopener">
+            <div class="connect-icon">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+            </div>
+            <span>Instagram</span>
+            <span class="connect-handle">@loungeless</span>
+        </a>
+        <a href="https://www.threads.com/@loungeless" class="connect-card" target="_blank" rel="noopener">
+            <div class="connect-icon">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221Z"/></svg>
+            </div>
+            <span>Threads</span>
+            <span class="connect-handle">@loungeless</span>
+        </a>
         <a href="https://www.linkedin.com/in/harrisongreanias/" class="connect-card" target="_blank" rel="noopener">
             <div class="connect-icon">
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
@@ -471,5 +674,10 @@
     <p style="margin-top: 0.5rem;">Disclosure: I work at Vonage. These thoughts are my own, and I'm not representing Vonage.</p>
 </footer>
 
+<script>
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('video[autoplay]').forEach(function (v) { v.pause(); v.removeAttribute('autoplay'); });
+}
+</script>
 </body>
 </html>

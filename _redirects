@@ -1,3 +1,7 @@
 # Redirect retired Breach Blindspots page cleanly to the homepage.
 /breach-blindspots / 301
 /breach-blindspots.html / 301
+
+# Redirect legacy /sim URL cleanly to /identity-blindspots/
+/sim /identity-blindspots/ 301
+/sim/ /identity-blindspots/ 301

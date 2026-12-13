@@ -103,10 +103,10 @@ static bool render_card(const SocialCard *card, const char *output_directory) {
         return false;
     }
 
-    CGColorRef background = make_color(10, 10, 11);
-    CGColorRef primary = make_color(232, 232, 236);
-    CGColorRef secondary = make_color(154, 154, 160);
-    CGColorRef accent = make_color(200, 150, 90);
+    CGColorRef background = make_color(11, 14, 19);
+    CGColorRef primary = make_color(238, 241, 245);
+    CGColorRef secondary = make_color(155, 163, 175);
+    CGColorRef accent = make_color(235, 106, 56);
 
     CGContextSetFillColorWithColor(context, background);
     CGContextFillRect(context, CGRectMake(0, 0, WIDTH, HEIGHT));
@@ -118,8 +118,8 @@ static bool render_card(const SocialCard *card, const char *output_directory) {
     CGPathRelease(accent_bar);
     CGContextFillEllipseInRect(context, CGRectMake(1038, 503, 34, 34));
 
-    double brand_width = draw_text(context, "LOUNGE", 126, 500, 25, CFSTR("HelveticaNeue-Medium"), primary);
-    draw_text(context, "LESS", 126 + brand_width + 10, 500, 25, CFSTR("HelveticaNeue-Medium"), accent);
+    double brand_width = draw_text(context, "Lounge", 126, 500, 26, CFSTR("HelveticaNeue-Bold"), primary);
+    draw_text(context, "less.", 126 + brand_width, 500, 26, CFSTR("HelveticaNeue-Bold"), accent);
 
     draw_text(context, card->title_one, 126, 340, 57, CFSTR("HelveticaNeue-Bold"), primary);
     draw_text(context, card->title_two, 126, 266, 57, CFSTR("HelveticaNeue-Bold"), primary);
