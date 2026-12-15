@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./sim.css?v=32">
+  <link rel="stylesheet" href="./sim.css?v=33">
 </head>
 <body>
   <main class="game-fold" id="top" aria-label="Identity Blindspots Game">
@@ -176,12 +176,12 @@
       <section class="hud-strip attack-hud" id="attack-hud" aria-label="Attacker scoreboard" hidden>
         <div class="hud-metric" id="atk-gauge-breach" data-tone="ok">
           <span class="hud-label">Getting In</span>
-          <strong class="hud-val" id="val-atk-breach">5/5</strong>
+          <strong class="hud-val" id="val-atk-breach">6/6</strong>
         </div>
 
         <div class="hud-metric" id="atk-gauge-blocked" data-tone="neutral">
           <span class="hud-label">Stopped</span>
-          <strong class="hud-val" id="val-atk-blocked">0/5</strong>
+          <strong class="hud-val" id="val-atk-blocked">0/6</strong>
         </div>
 
         <div class="hud-metric" id="atk-gauge-hits" data-tone="ok">
@@ -210,7 +210,7 @@
       </section>
 
       <!-- BLOCK 2: 2D ARENA + TAKEAWAY + ACCESSIBLE LIVE THREAT MATRIX -->
-      <section class="stage-card" aria-label="Live two-gate identity board and threat status">
+      <section class="stage-card" aria-label="Live 2-gate identity board and threat status">
         <div class="goal-strip" id="goal-strip">
           <span class="goal-text" id="goal-text">Goal: Block all 6 attackers without slowing down staff or blowing up your bill.</span>
           <span class="live-counts" id="live-counts" aria-live="off">Blocked: 0 · Breaches: 0</span>
@@ -308,7 +308,7 @@
       <ol class="how-steps how-steps-modal" aria-label="How to play">
         <li class="how-step"><span class="how-num" aria-hidden="true">1</span><span><strong>Watch.</strong> Red name tags are attackers. Green check marks are real users on cell or Wi-Fi. Anyone who reaches the vault got in.</span></li>
         <li class="how-step"><span class="how-num" aria-hidden="true">2</span><span><strong>Fix.</strong> Gate 1 is the everyday login. Gate 2 catches the risky stuff: 2A asks the carrier about the phone, 2B re-checks resets and big moves. Tap a gate tab or the gate on the board.</span></li>
-        <li class="how-step"><span class="how-num" aria-hidden="true">3</span><span><strong>Win.</strong> Get Defense to 100% while keeping Friction low and API Cost in check. Tap any attacker in the list to watch how that hack works.</span></li>
+        <li class="how-step"><span class="how-num" aria-hidden="true">3</span><span><strong>Win.</strong> <span id="guide-win-text">Get Defense to 100% while keeping Friction low and API Cost in check.</span> Tap any attacker in the list to watch how that hack works.</span></li>
       </ol>
       <button type="button" class="nav-btn replay-tour-btn" id="btn-replay-tour">Replay the 3-step tour</button>
 
@@ -368,6 +368,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=32"></script>
+  <script type="module" src="./app.js?v=33"></script>
 </body>
 </html>

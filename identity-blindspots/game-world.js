@@ -218,7 +218,7 @@ const CONSUMER_HACKERS = [
     id: 'fakeid',
     line1: 'Recycled',
     line2: 'Phone ID',
-    shortMobile: 'Fake ID',
+    shortMobile: 'Recycled #',
     attackTag: 'Reclaimed #',
     year: 'Ongoing',
     hostile: true,
@@ -253,7 +253,7 @@ export const CHARACTER_ROSTER = [...WORKFORCE_HACKERS, ...FRIENDLY_ROSTER];
 export const API_GLOSSARY = [
   {
     name: 'Passkeys (FIDO2)',
-    slot: '1st Gate | Zero per-login API fee',
+    slot: '1st Gate | $0 per-login API fee',
     desc: 'Device-bound biometric login with no per-login API cost. Great for Workforce IT where enrollment can be required, but forcing Passkey Only on new B2C shoppers crashes signup conversion. Note: still has IT rollout and hardware-key ops cost.'
   },
   {
@@ -264,7 +264,7 @@ export const API_GLOSSARY = [
   {
     name: 'Silent Cell IP',
     slot: '1st Gate | Mobile Data Only',
-    desc: 'Verifies SIM possession silently over cellular data with zero code to phish and zero SMS to pump. Fast on cell data, while Wi-Fi and laptop logins divert to the 2nd Gate.'
+    desc: 'Verifies SIM possession silently over cellular data with no code to phish and no SMS to pump. Fast on cell data, while Wi-Fi and laptop logins divert to the 2nd Gate.'
   },
   {
     name: 'Silent SIM (GSMA TS.43)',
@@ -317,15 +317,15 @@ export const SWITCH_MODES = {
   shield: [
     { id: 'sms', level: 1, stepTag: 'LVL 1', short: 'SMS', label: 'SMS Code (OTP)', sub: '6-digit text code. Easy to phish in real time, talk out over a call, or pump with bots.', tone: 'danger' },
     { id: 'rcs', level: 2, stepTag: 'LVL 2', short: 'RCS', label: 'Verified RCS', sub: 'Adds a brand checkmark that cuts casual smishing clicks, but still sends a 6-digit code.', tone: 'warn' },
-    { id: 'silent_ip', level: 3, stepTag: 'LVL 3', short: 'Cell IP', label: 'Silent Cell IP', sub: 'Zero-code check on cellular data. Stops SMS bots, while Wi-Fi and desktop users route to the 2nd Gate.', tone: 'warn' },
+    { id: 'silent_ip', level: 3, stepTag: 'LVL 3', short: 'Cell IP', label: 'Silent Cell IP', sub: 'No-code check on cellular data. Stops SMS bots, while Wi-Fi and desktop users route to the 2nd Gate.', tone: 'warn' },
     { id: 'ts43', level: 4, stepTag: 'LVL 4', short: 'Silent SIM', label: 'Silent SIM (TS.43)', sub: 'Cryptographic SIM check over cellular or Wi-Fi with no 6-digit code to steal. High B2C conversion.', tone: 'ok' },
-    { id: 'passkeys', level: 5, stepTag: 'LVL 5', short: 'Passkey', label: 'Passkeys (FIDO2)', sub: 'Phishing-proof biometric login with zero per-login API cost.', tone: 'ok' }
+    { id: 'passkeys', level: 5, stepTag: 'LVL 5', short: 'Passkey', label: 'Passkeys (FIDO2)', sub: 'Phishing-proof biometric login with $0 per-login API cost.', tone: 'ok' }
   ],
   door: [
     { id: 'sms_open', level: 1, stepTag: 'LVL 1', short: 'SMS', label: 'Basic SMS Reset', sub: 'Open SMS recovery. Attackers who bounce off Gate 1 slip right through here.', tone: 'danger' },
     { id: 'rcs_check', level: 2, stepTag: 'LVL 2', short: 'RCS', label: 'RCS Card', sub: 'Branded card slows basic smishing, but still sends a 6-digit code that voice scammers can grab.', tone: 'warn' },
     { id: 'hard_lock', level: 3, stepTag: 'LVL 3', short: 'Hard Block', label: 'Hard Block', sub: 'Stops attackers cold, but also locks out real Wi-Fi and lost-phone users.', tone: 'warn' },
-    { id: 'ts43_step', level: 4, stepTag: 'LVL 4', short: 'Silent SIM', label: 'Silent SIM (TS.43)', sub: 'Zero-code SIM check over Wi-Fi or cellular. Smooth for real users, no code to phish.', tone: 'ok' }
+    { id: 'ts43_step', level: 4, stepTag: 'LVL 4', short: 'Silent SIM', label: 'Silent SIM (TS.43)', sub: 'Silent SIM check over Wi-Fi or cellular. Smooth for real users, no code to phish.', tone: 'ok' }
   ]
 };
 
@@ -453,7 +453,7 @@ export const TRACK_CONFIGS = {
       door: '2B. Step-Up Gate'
     },
     passkeyShort: 'Passkey',
-    passkeySub: 'Phishing-proof biometric login with zero per-login API fee (IT can mandate enrollment).',
+    passkeySub: 'Phishing-proof biometric login with $0 per-login API fee (IT can mandate enrollment).',
     deskLabel: 'Lost-Phone Desk',
     deskOff: 'Security Qs',
     deskOn: 'Mgr + 1h Pass',
@@ -477,7 +477,7 @@ export const TRACK_CONFIGS = {
       door: '2B. Step-Up Gate'
     },
     passkeyShort: 'Passkey Only',
-    passkeySub: 'Zero per-login API fee, but forcing Passkeys on brand-new shoppers crashes signup conversion.',
+    passkeySub: '$0 per-login API fee, but forcing Passkeys on brand-new shoppers crashes signup conversion.',
     deskLabel: 'Lost-Phone Recovery',
     deskOff: 'SMS Reset',
     deskOn: 'Carrier KYC + ID',
@@ -1518,8 +1518,22 @@ export class ArcadeFiltrationStage {
     }
 
     spend = Math.min(100, spend);
+    // Describe the stack that is actually on screen, never a stack the player is not running
+    const loginCost = {
+      passkeys: 'Passkeys cost $0 per login (rollout and hardware keys still cost money)',
+      sms: 'Every login pays for an SMS text',
+      rcs: 'Every login pays for an RCS message',
+      silent_ip: 'Every login pays for a Cell IP check',
+      ts43: 'Every login pays for a Silent SIM check'
+    }[shield] || 'Every login pays for a check';
+    const signalsCost = {
+      off: 'Signals are off, so they cost nothing and catch nothing',
+      risk: 'SIM Swap checks run only on risky step-ups',
+      insights: 'Full Signals run only on risky step-ups',
+      all: 'Signals run on every single login'
+    }[radar] || 'Signals run only on step-ups';
     let budgetLabel = 'Low';
-    let budgetDetail = 'Free per-login Passkeys + scoped 2nd-Gate APIs keep usage fees low (excludes one-time rollout or hardware-key ops).';
+    let budgetDetail = `Lean API spend. ${loginCost}. ${signalsCost}.`;
     let budgetTone = 'ok';
     if (spend >= 75) {
       budgetLabel = 'High';
@@ -1529,12 +1543,10 @@ export class ArcadeFiltrationStage {
       budgetTone = 'danger';
     } else if (spend >= 40) {
       budgetLabel = 'Med';
-      budgetDetail = 'Moderate per-login messaging or Silent SIM API usage, with Carrier Signals scoped to step-ups.';
+      budgetDetail = `Medium API spend. ${loginCost}. ${signalsCost}.`;
       budgetTone = 'warn';
-    } else if (spend >= 12) {
-      budgetLabel = 'Low';
-      budgetDetail = 'Lean API spend: free Passkeys handle routine logins while Carrier Signals run only on risky step-ups.';
-      budgetTone = 'ok';
+    } else if (activeHackers.length > 0 && security !== null && security < 55) {
+      budgetDetail = `Cheap on paper. ${loginCost}. ${signalsCost}. 1 breach costs way more than the API bill.`;
     }
 
     let verdict = 'BREACHING';
@@ -1711,8 +1723,8 @@ export class ArcadeFiltrationStage {
           if (a.id === 'sim_swap' || a.id === 'esim_swap') {
             this.zapActor(a, 'SIM Blocked', PAL.amber, 185, 120);
             continue;
-          } else if (a.id === 'fake_hire' || a.id === 'pumper' || a.id === 'scamcall' || a.id === 'voice_clone') {
-            const msg = a.id === 'fake_hire' ? 'KYC Flagged' : a.id === 'pumper' ? 'Bot Cut' : 'Call Flagged';
+          } else if (a.id === 'fake_hire' || a.id === 'synthetic' || a.id === 'pumper' || a.id === 'scamcall' || a.id === 'voice_clone') {
+            const msg = a.id === 'fake_hire' || a.id === 'synthetic' ? 'KYC Flagged' : a.id === 'pumper' ? 'Bot Cut' : 'Call Flagged';
             this.zapActor(a, msg, PAL.amber, 185, 120);
             continue;
           } else if (!a.hostile) {
@@ -1853,7 +1865,8 @@ export class ArcadeFiltrationStage {
             this.zapActor(a, a.id === 'synthetic' ? 'KYC Mismatch' : 'KYC / Loc Flag', PAL.green, 575, 268);
             continue;
           }
-          if (a.id === 'session_hijack' && a.seq % 2 === 0 && door !== 'ts43_step') {
+          // Location only matters when 2B has no re-check of its own, so the popup matches the scored reason
+          if (a.id === 'session_hijack' && a.seq % 2 === 0 && door === 'sms_open') {
             this.zapActor(a, 'Wrong Location', PAL.green, 575, 268);
             continue;
           }
@@ -2097,7 +2110,8 @@ export class ArcadeFiltrationStage {
     ctx.fillText('2ND GATE', 42, 332);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#9fb4cc';
-    ctx.fillText(cfg.rampLabel, 118, 206);
+    // Sits below the top-lane nameplates so walkers past Gate 1 never cover it
+    ctx.fillText(cfg.rampLabel, 118, this.compact ? 224 : 220);
     ctx.restore();
 
     if (this.getActiveHackerIds().length === 0) {
@@ -2177,7 +2191,9 @@ export class ArcadeFiltrationStage {
       ctx.lineWidth = 2.4;
       ctx.setLineDash([6, 4]);
       if (this.focusSlot === 'shield') {
-        ctx.beginPath(); ctx.roundRect(276, 30, 118, 152, 10); ctx.fill(); ctx.stroke();
+        // Taller on phones so the bigger gate name never touches the dashed edge
+        if (this.compact) { ctx.beginPath(); ctx.roundRect(272, 21, 126, 161, 10); ctx.fill(); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.roundRect(276, 30, 118, 152, 10); ctx.fill(); ctx.stroke(); }
       } else if (this.focusSlot === 'radar') {
         if (radar === 'all') {
           ctx.beginPath(); ctx.roundRect(96, 30, 168, 144, 10); ctx.fill(); ctx.stroke();
@@ -2212,7 +2228,7 @@ export class ArcadeFiltrationStage {
     });
     ctx.restore();
 
-    this.drawCrispLabel(name, 335, 55, col, this.monoFont(19.5));
+    this.drawCrispLabel(name, 335, this.compact ? 57 : 55, col, this.monoFont(19.5));
 
     // 2A: Carrier Signals Radar
     if (radar === 'all') {
@@ -2308,7 +2324,7 @@ export class ArcadeFiltrationStage {
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(cx, cy - 8, 5, 0, Math.PI * 2); ctx.fill();
 
-    this.drawCrispLabel('VAULT', cx, cy + 40, PAL.white, this.monoFont(19));
+    this.drawCrispLabel('VAULT', cx, cy + (this.compact ? 38 : 40), PAL.white, this.monoFont(this.compact ? 16.5 : 19));
 
     if (this.vaultBanner && this.vaultBanner.life > 0) {
       this.drawPillText(

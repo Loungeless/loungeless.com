@@ -2189,7 +2189,7 @@ button:focus-visible, a:focus-visible, [tabindex="-1"]:focus-visible, .active-pa
   column-gap: 12px;
   align-items: start;
   padding-bottom: 12px;
-  opacity: 0.4;
+  opacity: 0.68;
   transition: opacity 260ms ease;
 }
 
@@ -2315,7 +2315,7 @@ button:focus-visible, a:focus-visible, [tabindex="-1"]:focus-visible, .active-pa
 }
 
 .sb-step.is-skipped {
-  opacity: 0.3;
+  opacity: 0.55;
 }
 
 .sb-step.is-skipped .sb-title {
@@ -2776,5 +2776,91 @@ button:focus-visible, a:focus-visible, [tabindex="-1"]:focus-visible, .active-pa
     font-weight: 700;
     line-height: 1;
     color: var(--accent);
+  }
+}
+
+/* v33 fixes from the Antigravity review */
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Attackers list keeps its sprites above phone width, so the list ties back to the board */
+@media (min-width: 601px) {
+  .matrix-item {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 5px;
+    align-items: start;
+  }
+
+  .matrix-art {
+    display: block;
+    grid-row: 1 / span 3;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+
+  .matrix-art svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .matrix-info,
+  .matrix-pill,
+  .matrix-how {
+    grid-column: 2;
+  }
+
+  .matrix-pill {
+    justify-self: start;
+  }
+}
+
+/* Balanced rows on desktop: 6 attackers as 3 + 3, 7 as 4 + 3, never a lonely orphan */
+@media (min-width: 901px) {
+  .threat-matrix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .threat-matrix[data-count="7"],
+  .threat-matrix[data-count="8"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  /* An odd last target card (Mystery) spans the row instead of leaving a half-empty slot */
+  .target-row .target-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* Explainer actions stay reachable at the bottom of the sheet without scrolling */
+  .explainer-card {
+    padding-bottom: 0;
+  }
+
+  .explainer-card .ex-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 8px;
+    margin: 0 -14px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -10px 18px rgba(11, 14, 19, 0.85);
+  }
+
+  .explainer-card .ex-actions .ex-primary,
+  .explainer-card .ex-actions .nav-btn {
+    min-height: 48px;
+    padding: 6px 10px;
+    font-size: 14px;
+    line-height: 1.25;
   }
 }

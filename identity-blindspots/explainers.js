@@ -178,7 +178,7 @@ export const EXPLAINERS = {
       { icon: 'key', title: 'Account taken', text: 'Saved cards, address, order history.' }
     ],
     stopAt: 2,
-    bad: 'One click, one lost account.',
+    bad: '1 click, 1 lost account.',
     fix: 'Silent SIM, no code to steal',
     fixText: 'Silent SIM removes the 6-digit code, so there is nothing to paste into a fake page. Verified RCS helps people spot fakes, but a typed code can still be stolen.',
     where: 'Gate 1 set to Silent SIM, plus 2B set to Silent SIM'
@@ -273,6 +273,7 @@ export class AttackStoryboard {
               <span class="sb-text">${st.text}</span>
             </span>
             <span class="sb-shield" aria-hidden="true">${ICONS.shield}<span>Stopped here</span></span>
+            <span class="sr-only sb-sr"></span>
           </li>
         `
       )
@@ -292,22 +293,57 @@ export class AttackStoryboard {
     `;
     this.stepEls = Array.from(this.root.querySelectorAll('.sb-step:not(.sb-outcome)'));
     this.outEl = this.root.querySelector('.sb-outcome');
-    this.paintOutcomeText();
+    this.outShown = null;
+    this.paintOutcomeText(false);
+    this.paintScreenReaderText();
   }
 
-  paintOutcomeText() {
+  // The vault stays neutral until the chain actually reaches it, so the result is not spoiled early.
+  paintOutcomeText(revealed = true) {
     if (!this.outEl) return;
     const fixed = this.mode === 'fixed';
-    this.outEl.querySelector('.sb-out-label').textContent = fixed ? 'With the fix' : 'With no fix';
-    this.outEl.querySelector('.sb-out-title').textContent = fixed ? 'Attack stopped' : 'They got in';
-    this.outEl.querySelector('.sb-out-text').textContent = fixed ? this.ex.fix : this.ex.bad;
+    const next = {
+      label: fixed ? 'With the fix' : 'With no fix',
+      title: revealed ? (fixed ? 'Attack stopped' : 'They got in') : 'The vault',
+      text: revealed ? (fixed ? this.ex.fix : this.ex.bad) : 'Does the attacker get in?'
+    };
+    if (this.outShown && this.outShown.title === next.title && this.outShown.label === next.label && this.outShown.text === next.text) return;
+    this.outShown = next;
+    this.outEl.querySelector('.sb-out-label').textContent = next.label;
+    this.outEl.querySelector('.sb-out-title').textContent = next.title;
+    this.outEl.querySelector('.sb-out-text').textContent = next.text;
+  }
+
+  // Screen readers get the result per mode, not per animation frame, so it is there whenever they read the list.
+  paintScreenReaderText() {
+    if (!this.stepEls) return;
+    const fixed = this.mode === 'fixed';
+    this.stepEls.forEach((el, i) => {
+      const sr = el.querySelector('.sb-sr');
+      if (!sr) return;
+      let text = '';
+      if (fixed && i === this.ex.stopAt) text = ' With the fix, the attack is stopped here.';
+      else if (fixed && i > this.ex.stopAt) text = ' With the fix, this step never happens.';
+      if (sr.textContent !== text) sr.textContent = text;
+    });
+  }
+
+  // Short summary for the live region when someone flips between No fix and With the fix.
+  describeMode() {
+    if (!this.ex) return '';
+    if (this.mode === 'fixed') {
+      const st = this.ex.steps[this.ex.stopAt];
+      return `With the fix: stopped at step ${this.ex.stopAt + 1}, ${st.title.replace(/"/g, '')}. ${this.ex.fix}.`;
+    }
+    return `No fix: the attacker gets all ${this.ex.steps.length} steps and reaches the vault. ${this.ex.bad}`;
   }
 
   setMode(mode, userChosen = false) {
     this.mode = mode === 'fixed' ? 'fixed' : 'open';
     if (userChosen) this.autoAlternate = false;
     this.root.dataset.mode = this.mode;
-    this.paintOutcomeText();
+    this.paintOutcomeText(false);
+    this.paintScreenReaderText();
     if (this.onModeChange) this.onModeChange(this.mode);
   }
 
@@ -337,6 +373,7 @@ export class AttackStoryboard {
     });
     this.outEl.classList.toggle('is-bad', outcome === 'bad');
     this.outEl.classList.toggle('is-good', outcome === 'good');
+    this.paintOutcomeText(!!outcome);
     this.root.dataset.progress = String(Math.max(0, at));
   }
 

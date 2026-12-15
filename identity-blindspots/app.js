@@ -5,8 +5,8 @@ import {
   TRACK_CONFIGS,
   renderGoodUserSvg,
   renderMiniCharacterSvg
-} from './game-world.js?v=32';
-import { AttackStoryboard, EXPLAINERS } from './explainers.js?v=32';
+} from './game-world.js?v=33';
+import { AttackStoryboard, EXPLAINERS } from './explainers.js?v=33';
 
 const dom = {
   mainWrap: document.getElementById('top'),
@@ -141,6 +141,7 @@ let lastModalOpener = null;
 // First-run coach state (declared early because syncUI reads it during stage construction)
 let coachIdx = -1;
 let coachStackSig = '';
+let coachTrack = '';
 
 function getCfg() {
   return TRACK_CONFIGS[currentTrack] || TRACK_CONFIGS.workforce;
@@ -220,7 +221,7 @@ function buildGateTabsOnce() {
   const defs = [
     { id: 'shield', name: '1. Login' },
     { id: 'radar', name: '2A. Signals' },
-    { id: 'door', name: '2B. Step-Up' },
+    { id: 'door', name: '2B. <span class="nowrap">Step-Up</span>' },
     { id: 'threats', name: 'Threats' }
   ];
   dom.gateTabs.innerHTML = defs
@@ -254,6 +255,8 @@ function buildTrackStaticContent() {
   if (dom.labelMetric2) {
     dom.labelMetric2.textContent = cfg.metric2Label;
   }
+  const guideWin = document.getElementById('guide-win-text');
+  if (guideWin) guideWin.textContent = winLine();
   if (dom.goalText) {
     dom.goalText.textContent = cfg.goalLine;
   }
@@ -287,6 +290,7 @@ function buildTrackStaticContent() {
 
   // Threat Matrix skeleton (updated in-place, never destroyed on ticks)
   if (dom.threatMatrix) {
+    dom.threatMatrix.dataset.count = String(cfg.hackers.length);
     dom.threatMatrix.innerHTML = cfg.hackers
       .map(
         (h) => `
@@ -695,8 +699,10 @@ function updateLiveCounters(outcome) {
   if (dom.valAtkHits) {
     dom.valAtkHits.textContent = String(outcome.totals.hackersIn);
   }
-  if (dom.matrixLastEvent && outcome.lastEvent) {
-    dom.matrixLastEvent.textContent = outcome.lastEvent;
+  if (dom.matrixLastEvent && 'lastEvent' in outcome) {
+    // Empty after a track switch or Reset, so fall back instead of keeping the old track's event
+    const next = outcome.lastEvent || 'Watching traffic...';
+    if (dom.matrixLastEvent.textContent !== next) dom.matrixLastEvent.textContent = next;
   }
 }
 
@@ -894,7 +900,7 @@ function switchTrackChoice(trackId) {
   syncTitleButtons();
   previewId = featuredFor(next);
   if (!inGame) loadPreview(previewId);
-  if (inGame && coachIdx === 1) renderCoach();
+  if (inGame && coachIdx >= 0) renderCoach();
   try {
     const url = new URL(window.location.href);
     if (next === 'consumer') url.searchParams.set('track', 'consumer');
@@ -1133,6 +1139,12 @@ dom.targetGrid.addEventListener('click', (evt) => {
   if (!btn) return;
   stage.setAttackPreset(btn.dataset.preset);
   announce(`Target set to ${btn.querySelector('.target-title').textContent}.`);
+  // The Reveal Stack bar appears under the cards, which is below the fold on phones
+  if (btn.dataset.preset === 'mystery') {
+    window.requestAnimationFrame(() => {
+      if (!dom.mysteryBar.hidden) dom.mysteryBar.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    });
+  }
 });
 
 dom.btnRevealMystery.addEventListener('click', () => {
@@ -1470,6 +1482,7 @@ dom.exModal.addEventListener('click', (evt) => {
     exBoard.setMode(modeBtn.dataset.exMode, true);
     exBoard.restart();
     syncExPlayButton();
+    announce(exBoard.describeMode());
   }
 });
 dom.btnExPlay.addEventListener('click', () => {
@@ -1522,6 +1535,7 @@ if (previewBoard) {
     if (!modeBtn) return;
     previewBoard.setMode(modeBtn.dataset.previewMode, true);
     previewBoard.restart();
+    announce(previewBoard.describeMode());
   });
   dom.btnPreviewNext.addEventListener('click', () => {
     const ids = getCfg().hackers.map((h) => h.id);
@@ -1547,8 +1561,36 @@ function coachSteps() {
     isConsumer
       ? 'Tap a gate tab below and pick a stronger check. Try 1. Login, then Silent SIM, and watch Defense change.'
       : 'Tap a gate tab below and pick a stronger check. Try 1. Login, then Passkey, and watch Defense change.',
-    'Nice. Now tap any attacker in the list under the board to watch how that hack works, step by step.'
+    'Nice. Now tap any attacker in the Attackers list to watch how that hack works, step by step.'
   ];
+}
+
+function winLine() {
+  return currentTrack === 'consumer'
+    ? 'Get Defense to 100% while keeping Conversion high and API Cost in check.'
+    : 'Get Defense to 100% while keeping Friction low and API Cost in check.';
+}
+
+// On phones, steps 2 and 3 sit right above the gate controls they talk about,
+// so the buttons are on screen instead of below the fold.
+const coachHomeNext = dom.coach ? dom.coach.nextElementSibling : null;
+const coachControlsAnchor = document.querySelector('.controls-section');
+const coachPhoneMq = window.matchMedia ? window.matchMedia('(max-width: 600px)') : null;
+
+function placeCoach() {
+  if (!dom.coach || !coachHomeNext || !coachControlsAnchor) return false;
+  const wantNext = coachPhoneMq && coachPhoneMq.matches && coachIdx >= 1 ? coachControlsAnchor : coachHomeNext;
+  if (dom.coach.nextElementSibling === wantNext) return false;
+  const hadFocus = dom.coach.contains(document.activeElement) ? document.activeElement : null;
+  wantNext.parentNode.insertBefore(dom.coach, wantNext);
+  if (hadFocus) hadFocus.focus({ preventScroll: true });
+  return true;
+}
+
+if (coachPhoneMq) {
+  const onCoachMq = () => placeCoach();
+  if (coachPhoneMq.addEventListener) coachPhoneMq.addEventListener('change', onCoachMq);
+  else if (coachPhoneMq.addListener) coachPhoneMq.addListener(onCoachMq);
 }
 
 function coachSeen() {
@@ -1574,11 +1616,13 @@ function renderCoach() {
   dom.coachStep.textContent = `Quick tour · ${coachIdx + 1} of ${steps.length}`;
   dom.coachText.textContent = steps[coachIdx];
   dom.btnCoachNext.textContent = coachIdx === steps.length - 1 ? 'Done' : 'Next';
+  placeCoach();
 }
 
 function startCoach() {
   if (!dom.coach || selectedRole !== 'defend') return;
   coachIdx = 0;
+  coachTrack = currentTrack;
   coachStackSig = stackSig(lastState && lastState.stack);
   renderCoach();
 }
@@ -1590,12 +1634,13 @@ function maybeStartCoach() {
 function hideCoach(markSeen = true) {
   coachIdx = -1;
   if (dom.coach) dom.coach.hidden = true;
+  placeCoach();
   if (markSeen) markCoachSeen();
 }
 
 function finishCoach() {
   hideCoach(true);
-  announce('Tour done. Get Defense to 100% while keeping Friction and API Cost low.');
+  announce(`Tour done. ${winLine()}`);
 }
 
 function advanceCoach() {
@@ -1610,7 +1655,15 @@ function advanceCoach() {
 }
 
 if (dom.coach) {
-  dom.btnCoachNext.addEventListener('click', advanceCoach);
+  dom.btnCoachNext.addEventListener('click', () => {
+    const wasIdx = coachIdx;
+    advanceCoach();
+    // Phone: step 2 just moved down next to the gate controls, so bring them into view together
+    if (wasIdx === 0 && coachIdx === 1 && dom.coach.nextElementSibling === coachControlsAnchor) {
+      const top = dom.coach.getBoundingClientRect().top + window.scrollY - 10;
+      window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
+  });
   dom.btnCoachSkip.addEventListener('click', () => {
     hideCoach(true);
     announce('Tour skipped. Tap the question mark anytime to replay it.');
@@ -1628,12 +1681,23 @@ if (dom.btnReplayTour) {
   });
 }
 
-// Advance step 2 automatically the moment the player changes any gate
+// Advance automatically the moment the player changes any gate.
+// A track switch resets the stack, so it only refreshes the baseline instead of counting as a move.
 function coachWatchState(state) {
-  if (coachIdx === 0 && state.mode === 'defend') {
-    // keep the baseline fresh while the player is still reading step 1
-    coachStackSig = stackSig(state.stack);
-  } else if (coachIdx === 1 && state.mode === 'defend' && stackSig(state.stack) !== coachStackSig) {
+  if (state.mode !== 'defend') return;
+  const sig = stackSig(state.stack);
+  if (state.track !== coachTrack || !coachStackSig) {
+    coachTrack = state.track;
+    coachStackSig = sig;
+    return;
+  }
+  if (sig === coachStackSig) return;
+  if (coachIdx === 0) {
+    // Curious players change a gate before reading step 2: skip straight to the explainer step
+    coachIdx = 2;
+    coachStackSig = sig;
+    renderCoach();
+  } else if (coachIdx === 1) {
     advanceCoach();
   }
 }
