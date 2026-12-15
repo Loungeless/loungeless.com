@@ -5,19 +5,31 @@ import {
   TRACK_CONFIGS,
   renderGoodUserSvg,
   renderMiniCharacterSvg
-} from './game-world.js?v=30';
+} from './game-world.js?v=31';
 
 const dom = {
+  mainWrap: document.getElementById('top'),
+  legendSection: document.getElementById('breach-legend'),
+  footer: document.querySelector('.quiet-footer'),
   titleScreen: document.getElementById('title-screen'),
+  titleHeading: document.getElementById('title-heading'),
   playScreen: document.getElementById('play-screen'),
+  playHeading: document.getElementById('play-heading'),
   btnStartGame: document.getElementById('btn-start-game'),
   btnBackMenu: document.getElementById('btn-back-menu'),
-  sessionPill: document.getElementById('session-pill'),
+  btnQuickTrack: document.getElementById('btn-quick-track'),
+  labelQuickTrack: document.getElementById('label-quick-track'),
+  btnQuickRole: document.getElementById('btn-quick-role'),
+  labelQuickRole: document.getElementById('label-quick-role'),
+  btnPause: document.getElementById('btn-pause'),
+  labelPause: document.getElementById('label-pause'),
   btnTrackWorkforce: document.getElementById('btn-track-workforce'),
   btnTrackConsumer: document.getElementById('btn-track-consumer'),
   btnDefend: document.getElementById('btn-mode-defend'),
   btnAttack: document.getElementById('btn-mode-attack'),
   canvas: document.getElementById('world-canvas'),
+  defendHud: document.getElementById('defend-hud'),
+  attackHud: document.getElementById('attack-hud'),
   gaugeSecurity: document.getElementById('gauge-security'),
   valSecurity: document.getElementById('val-security'),
   gaugeFriction: document.getElementById('gauge-friction'),
@@ -26,17 +38,35 @@ const dom = {
   gaugeCost: document.getElementById('gauge-cost'),
   valCost: document.getElementById('val-cost'),
   verdictPill: document.getElementById('verdict-pill'),
+  atkGaugeBreach: document.getElementById('atk-gauge-breach'),
+  valAtkBreach: document.getElementById('val-atk-breach'),
+  valAtkBlocked: document.getElementById('val-atk-blocked'),
+  valAtkHits: document.getElementById('val-atk-hits'),
+  atkVerdictPill: document.getElementById('atk-verdict-pill'),
+  hudBreakdown: document.getElementById('hud-breakdown'),
+  hudBreakdownText: document.getElementById('hud-breakdown-text'),
+  btnCloseBreakdown: document.getElementById('btn-close-breakdown'),
+  goalText: document.getElementById('goal-text'),
+  liveCounts: document.getElementById('live-counts'),
   diagnosticBar: document.getElementById('diagnostic-bar'),
+  diagnosticBadge: document.getElementById('diagnostic-badge'),
   diagnosticText: document.getElementById('diagnostic-text'),
+  threatMatrix: document.getElementById('threat-matrix'),
+  matrixLastEvent: document.getElementById('matrix-last-event'),
   btnReset: document.getElementById('btn-reset'),
   btnMute: document.getElementById('btn-mute'),
   labelMute: document.getElementById('label-mute'),
   btnHelp: document.getElementById('btn-help'),
   defendDock: document.getElementById('defend-dock'),
+  presetBar: document.getElementById('preset-bar'),
   gateTabs: document.getElementById('gate-tabs'),
   activePanel: document.getElementById('active-panel'),
   attackDock: document.getElementById('attack-dock'),
   targetGrid: document.getElementById('target-grid'),
+  mysteryBar: document.getElementById('mystery-bar'),
+  mysteryMsg: document.getElementById('mystery-msg'),
+  btnRevealMystery: document.getElementById('btn-reveal-mystery'),
+  btnRerollMystery: document.getElementById('btn-reroll-mystery'),
   attackThreats: document.getElementById('attack-threats'),
   modal: document.getElementById('info-modal'),
   modalTitle: document.getElementById('modal-title'),
@@ -71,11 +101,17 @@ const init = detectInitialParams();
 let currentTrack = init.track;
 let selectedRole = init.role;
 let inGame = false;
-let activeTab = 'shield'; // 'shield' | 'radar' | 'door' | 'threats'
-let masterSoundOn = true;
-let musicOn = true;
+let activeTab = 'shield';
+let renderedPanelKey = '';
+let renderedTrackForMatrices = '';
+let openMetricKey = null;
+
+// Sound starts OFF by default so opening at work or with VoiceOver is quiet
+let masterSoundOn = false;
+let musicOn = false;
 let sfxOn = true;
 let lastState = null;
+let lastModalOpener = null;
 
 function getCfg() {
   return TRACK_CONFIGS[currentTrack] || TRACK_CONFIGS.workforce;
@@ -90,6 +126,7 @@ function announce(msg) {
 }
 
 function toneForDefense(val) {
+  if (val === null) return 'warn';
   if (val >= 80) return 'ok';
   if (val >= 50) return 'warn';
   return 'danger';
@@ -99,10 +136,11 @@ function titleCaseVerdict(v) {
   const map = {
     'BREACHING': 'Breaching',
     'PARTIAL DEFENSE': 'Partial Defense',
-    '2ND GATE HOLDING': 'Holding',
+    'HOLDING (HIGH COST)': 'Holding (High Cost)',
     'OPTIMAL STACK': 'Optimal Stack',
     'OPS ROLLBACK': 'Ops Rollback',
-    'GROWTH ROLLBACK': 'Growth Rollback'
+    'GROWTH ROLLBACK': 'Growth Rollback',
+    'NO THREATS': 'No Threats On'
   };
   return map[v] || v;
 }
@@ -123,6 +161,10 @@ function syncTitleButtons() {
   dom.btnDefend.setAttribute('aria-pressed', String(!isAttack));
   dom.btnAttack.classList.toggle('is-active', isAttack);
   dom.btnAttack.setAttribute('aria-pressed', String(isAttack));
+
+  if (dom.btnStartGame) {
+    dom.btnStartGame.textContent = isAttack ? 'Start Attacking →' : 'Start Defending →';
+  }
 }
 
 function buildApiGlossary() {
@@ -140,39 +182,37 @@ function buildApiGlossary() {
   ).join('');
 }
 
-function renderThreatsMarkup(state) {
-  const cfg = getCfg();
-  const anyOff = cfg.hackers.some((h) => !state.enabledHackers[h.id]);
-  const chips = cfg.hackers
-    .map((h) => {
-      const isOn = Boolean(state.enabledHackers[h.id]);
-      return `
+function buildGateTabsOnce() {
+  if (dom.gateTabs.children.length > 0) return;
+  const defs = [
+    { id: 'shield', name: '1. Login' },
+    { id: 'radar', name: '2A. Signals' },
+    { id: 'door', name: '2B. Step-Up' },
+    { id: 'threats', name: 'Threats' }
+  ];
+  dom.gateTabs.innerHTML = defs
+    .map(
+      (t) => `
         <button
           type="button"
-          class="hacker-chip ${isOn ? 'is-on' : 'is-off'}"
-          data-hacker="${h.id}"
-          role="switch"
-          aria-checked="${isOn}"
-          aria-label="${h.line1} ${h.line2}: ${h.attackTag}"
+          class="gate-tab"
+          id="tab-${t.id}"
+          role="tab"
+          aria-selected="false"
+          aria-controls="active-panel"
+          tabindex="-1"
+          data-tab="${t.id}"
+          data-tone="neutral"
         >
-          <span class="chip-art">${renderMiniCharacterSvg(h.id)}</span>
-          <span class="chip-name">${h.shortMobile || h.line1}</span>
-          <span class="chip-dot" aria-hidden="true"></span>
+          <span class="tab-top">
+            <span class="tab-dot" aria-hidden="true"></span>
+            <span class="tab-name">${t.name}</span>
+          </span>
+          <span class="tab-val"></span>
         </button>
-      `;
-    })
+      `
+    )
     .join('');
-
-  return `
-    <div class="threats-grid" role="group" aria-label="Toggle attackers on or off">${chips}</div>
-    <div class="threats-foot">
-      <div class="good-legend">
-        <span class="good-key">${renderGoodUserSvg(false)}<span>Cell User</span></span>
-        <span class="good-key">${renderGoodUserSvg(true)}<span>Wi-Fi User</span></span>
-      </div>
-      ${anyOff ? '<button type="button" class="all-on-link" data-all-hackers="1">Turn all on</button>' : '<span class="threats-hint">Tap any threat to isolate</span>'}
-    </div>
-  `;
 }
 
 function buildTrackStaticContent() {
@@ -180,6 +220,24 @@ function buildTrackStaticContent() {
 
   if (dom.labelMetric2) {
     dom.labelMetric2.textContent = cfg.metric2Label;
+  }
+  if (dom.goalText) {
+    dom.goalText.textContent = cfg.goalLine;
+  }
+
+  // Defend Quick Presets
+  if (dom.presetBar) {
+    const labelHtml = `<span class="preset-label">Quick Try:</span>`;
+    const btnsHtml = cfg.presets
+      .map(
+        (p) => `
+          <button type="button" class="preset-btn" data-defend-preset="${p.id}" aria-pressed="false">
+            ${p.shortLabel}
+          </button>
+        `
+      )
+      .join('');
+    dom.presetBar.innerHTML = `${labelHtml}<div class="preset-btns">${btnsHtml}</div>`;
   }
 
   // Attack targets
@@ -194,9 +252,41 @@ function buildTrackStaticContent() {
     )
     .join('');
 
+  // Threat Matrix skeleton (updated in-place, never destroyed on ticks)
+  if (dom.threatMatrix) {
+    dom.threatMatrix.innerHTML = cfg.hackers
+      .map(
+        (h) => `
+          <button
+            type="button"
+            class="matrix-item"
+            role="listitem"
+            data-matrix-hacker="${h.id}"
+            data-status="breaching"
+          >
+            <span class="matrix-art">${renderMiniCharacterSvg(h.id)}</span>
+            <span class="matrix-info">
+              <strong class="matrix-name">${h.shortMobile}</strong>
+              <span class="matrix-reason"></span>
+            </span>
+            <span class="matrix-pill" aria-hidden="true"></span>
+          </button>
+        `
+      )
+      .join('');
+  }
+
+  // Attack Threats skeleton (updated in-place)
+  if (dom.attackThreats) {
+    dom.attackThreats.innerHTML = buildThreatsContainerMarkup(cfg);
+  }
+
+  renderedTrackForMatrices = currentTrack;
+  renderedPanelKey = '';
+
   // Modal stories
   if (dom.modalTitle) {
-    dom.modalTitle.textContent = `Identity Blindspots: ${trackShortName(cfg)} Breaches`;
+    dom.modalTitle.textContent = `Identity Blindspots: ${trackShortName(cfg)} Guide`;
   }
   dom.storyList.innerHTML = cfg.hackers
     .map(
@@ -212,7 +302,7 @@ function buildTrackStaticContent() {
     )
     .join('');
 
-  // Below-the-fold Breach Legend
+  // Below-the-fold Attack Playbooks
   if (dom.legendHeading) dom.legendHeading.textContent = cfg.legendHeading;
   if (dom.legendSub) dom.legendSub.textContent = cfg.legendSub;
   if (dom.legendBreachGrid) {
@@ -235,13 +325,14 @@ function buildTrackStaticContent() {
                 type="button"
                 class="solo-btn"
                 data-solo-hacker="${h.id}"
-                aria-label="Test ${h.line1} ${h.line2} solo in the simulator"
+                aria-label="Test ${h.line1} ${h.line2} solo in the game"
               >Test solo ↑</button>
             </div>
-            <p class="breach-story"><strong>What happened:</strong> ${h.story}</p>
+            <p class="breach-story"><strong>How it works:</strong> ${h.story}</p>
+            <p class="breach-precedent">${h.precedent}</p>
             <div class="breach-defense">
               <div class="breach-defense-head">
-                <span class="breach-defense-label">What stops or blunts it</span>
+                <span class="breach-defense-label">What stops it</span>
                 <div class="defense-pills">${pills}</div>
               </div>
               <p class="breach-counter">${h.counter}</p>
@@ -251,6 +342,92 @@ function buildTrackStaticContent() {
       })
       .join('');
   }
+}
+
+function buildThreatsContainerMarkup(cfg) {
+  const chips = cfg.hackers
+    .map(
+      (h) => `
+        <button
+          type="button"
+          class="hacker-chip is-on"
+          data-hacker="${h.id}"
+          role="switch"
+          aria-checked="true"
+        >
+          <span class="chip-top-row">
+            <span class="chip-art">${renderMiniCharacterSvg(h.id)}</span>
+            <span class="chip-state-tag">ON</span>
+          </span>
+          <span class="chip-name">${h.shortMobile || h.line1}</span>
+          <span class="chip-status"></span>
+        </button>
+      `
+    )
+    .join('');
+
+  return `
+    <div class="threats-grid" role="group" aria-label="Toggle attackers on or off">${chips}</div>
+    <div class="threats-foot">
+      <div class="good-legend">
+        <span class="good-key">${renderGoodUserSvg(false)}<span>Cell User</span></span>
+        <span class="good-key">${renderGoodUserSvg(true)}<span>Wi-Fi User</span></span>
+      </div>
+      <div class="threats-foot-right">
+        <button type="button" class="all-on-link" data-all-hackers="1" hidden>Turn all 5 on</button>
+        <span class="threats-hint">Tap any threat to toggle on or off</span>
+      </div>
+    </div>
+  `;
+}
+
+function syncThreatsContainer(container, state) {
+  if (!container) return;
+  const cfg = getCfg();
+  const isMysteryHidden = state.mode === 'attack' && state.attackTarget === 'mystery' && !state.mysteryRevealed;
+  const anyOff = cfg.hackers.some((h) => !state.enabledHackers[h.id]);
+
+  container.querySelectorAll('.hacker-chip').forEach((chip) => {
+    const id = chip.dataset.hacker;
+    const h = cfg.hackers.find((x) => x.id === id);
+    const isOn = Boolean(state.enabledHackers[id]);
+    const ev = state.evaluations[id];
+    chip.classList.toggle('is-on', isOn);
+    chip.classList.toggle('is-off', !isOn);
+    chip.setAttribute('aria-checked', String(isOn));
+
+    const tag = chip.querySelector('.chip-state-tag');
+    if (tag) tag.textContent = isOn ? 'ON' : 'OFF';
+
+    const statusEl = chip.querySelector('.chip-status');
+    let statusText = 'Off';
+    let tone = 'off';
+    if (isOn) {
+      if (isMysteryHidden) {
+        statusText = 'Testing';
+        tone = 'mystery';
+      } else if (ev.status === 'blocked') {
+        statusText = 'Blocked';
+        tone = 'ok';
+      } else if (ev.status === 'partial') {
+        statusText = 'Partial';
+        tone = 'warn';
+      } else {
+        statusText = 'Breaching';
+        tone = 'danger';
+      }
+    }
+    chip.dataset.status = tone;
+    if (statusEl) statusEl.textContent = statusText;
+    if (h) {
+      chip.setAttribute('aria-label', `${h.line1} ${h.line2}: ${isOn ? `On, ${statusText}` : 'Off'}`);
+    }
+  });
+
+  const allBtn = container.querySelector('[data-all-hackers]');
+  const hint = container.querySelector('.threats-hint');
+  if (allBtn) allBtn.hidden = !anyOff;
+  if (hint) hint.hidden = anyOff;
 }
 
 function getSlotMeta(slot, state) {
@@ -270,128 +447,311 @@ function getSlotMeta(slot, state) {
 }
 
 function renderDefendDeck(state) {
+  buildGateTabsOnce();
   const cfg = getCfg();
   const shieldMeta = getSlotMeta('shield', state);
   const radarMeta = getSlotMeta('radar', state);
   const doorMeta = getSlotMeta('door', state);
   const activeCount = state.activeHackerCount;
 
-  const tabs = [
-    { id: 'shield', name: 'Login', val: shieldMeta.short, tone: shieldMeta.tone },
-    { id: 'radar', name: 'Signals', val: radarMeta.short, tone: radarMeta.tone },
-    { id: 'door', name: 'Step-Up', val: doorMeta.short, tone: doorMeta.tone },
-    { id: 'threats', name: 'Threats', val: `${activeCount}/5`, tone: activeCount === 0 ? 'warn' : 'neutral' }
-  ];
+  // Update Presets active states in-place
+  if (dom.presetBar) {
+    dom.presetBar.querySelectorAll('.preset-btn').forEach((btn) => {
+      const match = btn.dataset.defendPreset === state.activePreset;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', String(match));
+    });
+  }
 
-  dom.gateTabs.innerHTML = tabs
-    .map((t) => {
-      const selected = activeTab === t.id;
-      return `
-        <button
-          type="button"
-          class="gate-tab${selected ? ' is-active' : ''}"
-          role="tab"
-          aria-selected="${selected}"
-          data-tab="${t.id}"
-          data-tone="${t.tone}"
-        >
-          <span class="tab-top">
-            <span class="tab-dot" aria-hidden="true"></span>
-            <span class="tab-name">${t.name}</span>
-          </span>
-          <span class="tab-val">${t.val}</span>
-        </button>
+  // Update Tabs in-place (NEVER destroys focus!)
+  const tabData = {
+    shield: { val: shieldMeta.short, tone: shieldMeta.tone },
+    radar: { val: radarMeta.short, tone: radarMeta.tone },
+    door: { val: doorMeta.short, tone: doorMeta.tone },
+    threats: { val: `${activeCount}/5`, tone: activeCount === 0 ? 'warn' : 'neutral' }
+  };
+
+  dom.gateTabs.querySelectorAll('.gate-tab').forEach((tabEl) => {
+    const id = tabEl.dataset.tab;
+    const d = tabData[id];
+    const selected = activeTab === id;
+    tabEl.classList.toggle('is-active', selected);
+    tabEl.setAttribute('aria-selected', String(selected));
+    tabEl.setAttribute('tabindex', selected ? '0' : '-1');
+    tabEl.dataset.tone = d.tone;
+    const valEl = tabEl.querySelector('.tab-val');
+    if (valEl) valEl.textContent = d.val;
+  });
+
+  dom.activePanel.setAttribute('aria-labelledby', `tab-${activeTab}`);
+
+  const nextPanelKey = `${currentTrack}:${activeTab}`;
+  if (renderedPanelKey !== nextPanelKey) {
+    renderedPanelKey = nextPanelKey;
+    if (activeTab === 'threats') {
+      dom.activePanel.innerHTML = buildThreatsContainerMarkup(cfg);
+    } else {
+      const slot = activeTab;
+      const isConsumer = cfg.id === 'consumer';
+      const buttons = SWITCH_MODES[slot]
+        .map((m) => {
+          const btnTone = isConsumer && slot === 'shield' && m.id === 'passkeys' ? 'danger' : m.tone;
+          return `
+            <button
+              type="button"
+              class="seg-btn"
+              data-slot="${slot}"
+              data-mode="${m.id}"
+              data-tone="${btnTone}"
+              aria-pressed="false"
+            >${m.short}</button>
+          `;
+        })
+        .join('');
+
+      const deskRow =
+        slot === 'door'
+          ? `
+            <div class="desk-row">
+              <span class="desk-label" id="desk-row-label">${cfg.deskLabel}</span>
+              <button
+                type="button"
+                class="desk-switch"
+                id="btn-helpdesk-policy"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="desk-row-label label-helpdesk"
+              >
+                <span class="desk-dot" aria-hidden="true"></span>
+                <span id="label-helpdesk"></span>
+              </button>
+            </div>
+          `
+          : '';
+
+      dom.activePanel.innerHTML = `
+        <div class="panel-head">
+          <span class="panel-title">${cfg.slotLabels[slot]}</span>
+          <strong class="panel-val" id="panel-active-val"></strong>
+        </div>
+        <div class="seg-bar" role="group" aria-label="${cfg.slotLabels[slot]}">${buttons}</div>
+        ${deskRow}
+        <p class="panel-desc" id="panel-active-desc"></p>
       `;
-    })
-    .join('');
+    }
+  }
 
+  // Update active panel values in-place without rebuilding DOM
   if (activeTab === 'threats') {
-    dom.activePanel.innerHTML = renderThreatsMarkup(state);
+    syncThreatsContainer(dom.activePanel, state);
     return;
   }
 
   const slot = activeTab;
   const meta = slot === 'shield' ? shieldMeta : slot === 'radar' ? radarMeta : doorMeta;
-  const isConsumer = cfg.id === 'consumer';
-  const buttons = SWITCH_MODES[slot]
-    .map((m) => {
-      const selected = m.id === state.stack[slot];
-      const btnTone = isConsumer && slot === 'shield' && m.id === 'passkeys' ? 'danger' : m.tone;
-      return `
-        <button
-          type="button"
-          class="seg-btn${selected ? ' is-selected' : ''}"
-          data-slot="${slot}"
-          data-mode="${m.id}"
-          data-tone="${btnTone}"
-          aria-pressed="${selected}"
-        >${m.short}</button>
-      `;
-    })
-    .join('');
+  const panelVal = dom.activePanel.querySelector('#panel-active-val');
+  const panelDesc = dom.activePanel.querySelector('#panel-active-desc');
+  if (panelVal) {
+    panelVal.textContent = meta.label;
+    panelVal.dataset.tone = meta.tone;
+  }
+  if (panelDesc) {
+    panelDesc.textContent = meta.desc;
+  }
+  dom.activePanel.querySelectorAll('.seg-btn').forEach((btn) => {
+    const selected = btn.dataset.mode === state.stack[slot];
+    btn.classList.toggle('is-selected', selected);
+    btn.setAttribute('aria-pressed', String(selected));
+  });
 
-  const deskRow =
-    slot === 'door'
-      ? `
-        <div class="desk-row">
-          <span class="desk-label">${cfg.deskLabel}</span>
-          <button
-            type="button"
-            class="desk-switch${state.stack.helpDesk ? ' is-on' : ''}"
-            id="btn-helpdesk-policy"
-            role="switch"
-            aria-checked="${Boolean(state.stack.helpDesk)}"
-          >
-            <span class="desk-dot" aria-hidden="true"></span>
-            <span id="label-helpdesk">${state.stack.helpDesk ? cfg.deskOn : cfg.deskOff}</span>
-          </button>
-        </div>
-      `
-      : '';
+  if (slot === 'door') {
+    const deskBtn = dom.activePanel.querySelector('#btn-helpdesk-policy');
+    const deskLbl = dom.activePanel.querySelector('#label-helpdesk');
+    if (deskBtn) {
+      const on = Boolean(state.stack.helpDesk);
+      deskBtn.classList.toggle('is-on', on);
+      deskBtn.setAttribute('aria-checked', String(on));
+    }
+    if (deskLbl) {
+      deskLbl.textContent = state.stack.helpDesk ? cfg.deskOn : cfg.deskOff;
+    }
+  }
+}
 
-  dom.activePanel.innerHTML = `
-    <div class="panel-head">
-      <span class="panel-title">${cfg.slotLabels[slot]}</span>
-      <strong class="panel-val" data-tone="${meta.tone}">${meta.label}</strong>
-    </div>
-    <div class="seg-bar" role="group" aria-label="${cfg.slotLabels[slot]}">${buttons}</div>
-    ${deskRow}
-    <p class="panel-desc">${meta.desc}</p>
-  `;
+function syncThreatMatrix(state) {
+  if (!dom.threatMatrix) return;
+  const cfg = getCfg();
+  const isMysteryHidden = state.mode === 'attack' && state.attackTarget === 'mystery' && !state.mysteryRevealed;
+
+  dom.threatMatrix.querySelectorAll('.matrix-item').forEach((btn) => {
+    const id = btn.dataset.matrixHacker;
+    const h = cfg.hackers.find((x) => x.id === id);
+    const isOn = Boolean(state.enabledHackers[id]);
+    const ev = state.evaluations[id];
+    const reasonEl = btn.querySelector('.matrix-reason');
+    const pillEl = btn.querySelector('.matrix-pill');
+
+    let statusKey = 'off';
+    let pillText = 'Off';
+    let reasonText = 'Turned off (tap to test solo)';
+
+    if (isOn) {
+      if (isMysteryHidden) {
+        statusKey = 'mystery';
+        pillText = '???';
+        reasonText = 'Hidden stack (watch the board)';
+      } else if (ev.status === 'blocked') {
+        statusKey = 'ok';
+        pillText = '✓ Blocked';
+        reasonText = ev.reason;
+      } else if (ev.status === 'partial') {
+        statusKey = 'warn';
+        pillText = '~ Partial';
+        reasonText = ev.reason;
+      } else {
+        statusKey = 'danger';
+        pillText = '✕ Breaching';
+        reasonText = ev.reason;
+      }
+    }
+
+    btn.dataset.status = statusKey;
+    if (reasonEl) reasonEl.textContent = reasonText;
+    if (pillEl) pillEl.textContent = pillText;
+    if (h) {
+      btn.setAttribute('aria-label', `${h.line1} ${h.line2}: ${pillText}. ${reasonText}. Tap to test solo.`);
+    }
+  });
+}
+
+function updateHudBreakdown(state) {
+  if (!dom.hudBreakdown) return;
+  if (!openMetricKey || state.mode === 'attack') {
+    dom.hudBreakdown.hidden = true;
+    [dom.gaugeSecurity, dom.gaugeFriction, dom.gaugeCost].forEach((b) => {
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+    return;
+  }
+  let text = '';
+  if (openMetricKey === 'defense') text = `Defense: ${state.defenseDetail}`;
+  else if (openMetricKey === 'friction') text = `${getCfg().metric2Label}: ${state.frictionDetail}`;
+  else if (openMetricKey === 'cost') text = `API Cost: ${state.budgetDetail}`;
+
+  dom.hudBreakdownText.textContent = text;
+  dom.hudBreakdown.hidden = false;
+  [dom.gaugeSecurity, dom.gaugeFriction, dom.gaugeCost].forEach((b) => {
+    if (b) b.setAttribute('aria-expanded', String(b.dataset.metric === openMetricKey));
+  });
+}
+
+function updateLiveCounters(outcome) {
+  if (!outcome) return;
+  if (dom.liveCounts) {
+    dom.liveCounts.textContent = `Blocked: ${outcome.totals.hackersBlocked} · Breaches: ${outcome.totals.hackersIn}`;
+  }
+  if (dom.valAtkHits) {
+    dom.valAtkHits.textContent = String(outcome.totals.hackersIn);
+  }
+  if (dom.matrixLastEvent && outcome.lastEvent) {
+    dom.matrixLastEvent.textContent = outcome.lastEvent;
+  }
+}
+
+function syncPauseButton(running) {
+  if (!dom.btnPause) return;
+  const paused = !running;
+  dom.btnPause.setAttribute('aria-pressed', String(paused));
+  dom.btnPause.setAttribute('aria-label', paused ? 'Resume simulation' : 'Pause simulation');
+  dom.btnPause.classList.toggle('is-paused', paused);
+  if (dom.labelPause) dom.labelPause.textContent = paused ? 'Resume' : 'Pause';
 }
 
 function syncUI(state) {
   if (state.track && state.track !== currentTrack) {
     currentTrack = state.track;
     buildTrackStaticContent();
+  } else if (renderedTrackForMatrices !== currentTrack) {
+    buildTrackStaticContent();
   }
   lastState = state;
   const cfg = getCfg();
   const isAttack = state.mode === 'attack';
 
-  // Session pill
-  if (dom.sessionPill) {
-    dom.sessionPill.textContent = `${trackShortName(cfg)} · ${isAttack ? 'Attack' : 'Defend'}`;
-    dom.sessionPill.dataset.role = isAttack ? 'attack' : 'defend';
+  // Quick switchers in header
+  if (dom.labelQuickTrack) dom.labelQuickTrack.textContent = trackShortName(cfg);
+  if (dom.labelQuickRole) dom.labelQuickRole.textContent = isAttack ? 'Attack' : 'Defend';
+  if (dom.btnQuickRole) dom.btnQuickRole.dataset.role = isAttack ? 'attack' : 'defend';
+  syncPauseButton(state.running);
+
+  // Defend HUD vs Attack HUD
+  dom.defendHud.hidden = isAttack;
+  dom.attackHud.hidden = !isAttack;
+
+  if (!isAttack) {
+    dom.valSecurity.textContent = state.security === null ? 'N/A' : `${state.security}%`;
+    dom.gaugeSecurity.dataset.tone = toneForDefense(state.security);
+
+    dom.valFriction.textContent = state.frictionLabel;
+    dom.gaugeFriction.dataset.tone = state.frictionTone;
+
+    dom.valCost.textContent = state.budgetLabel;
+    dom.gaugeCost.dataset.tone = state.budgetTone;
+
+    dom.verdictPill.textContent = titleCaseVerdict(state.verdict);
+    dom.verdictPill.dataset.tone = state.verdictTone;
+  } else {
+    const isMysteryHidden = state.attackTarget === 'mystery' && !state.mysteryRevealed;
+    if (isMysteryHidden) {
+      dom.valAtkBreach.textContent = '???';
+      dom.valAtkBlocked.textContent = '???';
+      dom.atkVerdictPill.textContent = 'Mystery Active';
+      dom.atkVerdictPill.dataset.tone = 'warn';
+    } else {
+      dom.valAtkBreach.textContent = `${state.breachingCount}/${state.activeHackerCount}`;
+      dom.valAtkBlocked.textContent = `${state.fullyBlocked}/${state.activeHackerCount}`;
+      if (state.activeHackerCount === 0) {
+        dom.atkVerdictPill.textContent = 'No Attackers';
+        dom.atkVerdictPill.dataset.tone = 'warn';
+      } else if (state.breachingCount > 0) {
+        dom.atkVerdictPill.textContent = 'Target Breached';
+        dom.atkVerdictPill.dataset.tone = 'ok';
+      } else {
+        dom.atkVerdictPill.textContent = 'Target Holding';
+        dom.atkVerdictPill.dataset.tone = 'danger';
+      }
+    }
   }
 
-  // Score HUD
-  dom.valSecurity.textContent = `${state.security}%`;
-  dom.gaugeSecurity.dataset.tone = toneForDefense(state.security);
+  updateHudBreakdown(state);
+  updateLiveCounters({ totals: state.totals, lastEvent: state.lastEvent });
 
-  dom.valFriction.textContent = state.frictionLabel;
-  dom.gaugeFriction.dataset.tone = state.frictionTone;
+  // Goal line & accessible canvas summary
+  if (dom.goalText) {
+    dom.goalText.textContent = isAttack
+      ? 'Goal: Find which attackers slip past the target stack, or deduce the Mystery Target.'
+      : cfg.goalLine;
+  }
 
-  dom.valCost.textContent = state.budgetLabel;
-  dom.gaugeCost.dataset.tone = state.budgetTone;
+  if (dom.canvas) {
+    const summary = isAttack
+      ? `Attack mode on ${cfg.fullTitle}. ${state.diagnostic}`
+      : `${cfg.fullTitle} Defend mode. Defense ${state.security === null ? 'N/A' : state.security + '%'}, ${cfg.metric2Label} ${state.frictionLabel}, API Cost ${state.budgetLabel}. ${state.diagnostic}`;
+    dom.canvas.setAttribute('aria-label', summary);
+  }
 
-  dom.verdictPill.textContent = titleCaseVerdict(state.verdict);
-  dom.verdictPill.dataset.tone = state.verdictTone;
-
-  // Calm takeaway line
+  // Diagnostic takeaway row
+  const diagTone = isAttack
+    ? (state.attackTarget === 'mystery' && !state.mysteryRevealed ? 'warn' : state.breachingCount > 0 ? 'ok' : 'danger')
+    : (state.spend >= 75 && state.verdictTone === 'ok' ? 'warn' : state.verdictTone);
   dom.diagnosticText.textContent = state.diagnostic;
-  dom.diagnosticBar.dataset.tone =
-    state.spend >= 76 && state.verdictTone === 'ok' ? 'warn' : state.verdictTone;
+  dom.diagnosticBar.dataset.tone = diagTone;
+  if (dom.diagnosticBadge) {
+    dom.diagnosticBadge.textContent = diagTone === 'ok' ? '✓' : diagTone === 'warn' ? '!' : '✕';
+  }
+
+  // Live Threat Matrix
+  syncThreatMatrix(state);
 
   // Defend vs Attack deck visibility
   dom.defendDock.hidden = isAttack;
@@ -406,20 +766,36 @@ function syncUI(state) {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
-    dom.attackThreats.innerHTML = renderThreatsMarkup(state);
+    const showMystery = state.attackTarget === 'mystery';
+    dom.mysteryBar.hidden = !showMystery;
+    if (showMystery) {
+      dom.btnRevealMystery.hidden = state.mysteryRevealed;
+      if (state.mysteryRevealed) {
+        const s = state.stack;
+        const sLabel = SWITCH_MODES.shield.find((m) => m.id === s.shield)?.short || s.shield;
+        const rLabel = SWITCH_MODES.radar.find((m) => m.id === s.radar)?.short || s.radar;
+        const dLabel = SWITCH_MODES.door.find((m) => m.id === s.door)?.short || s.door;
+        dom.mysteryMsg.textContent = `Revealed Stack: Gate 1 ${sLabel}, 2A ${rLabel}, 2B ${dLabel}, Recovery ${s.helpDesk ? cfg.deskOn : cfg.deskOff}.`;
+      } else {
+        dom.mysteryMsg.textContent = 'Gates are hidden. Watch where attackers stop, then tap Reveal Stack.';
+      }
+    }
+    syncThreatsContainer(dom.attackThreats, state);
   }
 }
 
 buildApiGlossary();
+buildGateTabsOnce();
 buildTrackStaticContent();
 syncTitleButtons();
 
-const stage = new ArcadeFiltrationStage(dom.canvas, syncUI, currentTrack);
-stage.setRunning(false); // Stay quiet & calm until player taps Play Game
+const stage = new ArcadeFiltrationStage(dom.canvas, syncUI, currentTrack, updateLiveCounters);
+stage.setRunning(false);
 
-function enterGame(role = selectedRole, resetStack = false) {
+function enterGame(role = selectedRole, resetStack = false, moveFocus = true) {
   selectedRole = role === 'attack' ? 'attack' : 'defend';
   inGame = true;
+  openMetricKey = null;
   dom.titleScreen.hidden = true;
   dom.playScreen.hidden = false;
 
@@ -433,28 +809,38 @@ function enterGame(role = selectedRole, resetStack = false) {
   stage.setRunning(true);
   if (masterSoundOn) stage.sfx.unlock();
   syncUI(stage.computeScores());
+  if (moveFocus && dom.playHeading) {
+    dom.playHeading.focus();
+  }
   announce(`Started ${trackShortName(getCfg())} in ${selectedRole} mode.`);
 }
 
 function openTitleMenu() {
   inGame = false;
+  openMetricKey = null;
   stage.setRunning(false);
   dom.playScreen.hidden = true;
   dom.titleScreen.hidden = false;
   syncTitleButtons();
+  if (dom.titleHeading) dom.titleHeading.focus();
   announce('Returned to start menu.');
 }
 
-function selectTab(tabId) {
+function selectTab(tabId, focusTab = false) {
   activeTab = tabId;
   stage.setFocusSlot(tabId === 'threats' ? null : tabId);
   if (lastState) renderDefendDeck(lastState);
+  if (focusTab) {
+    const tabEl = dom.gateTabs.querySelector(`[data-tab="${tabId}"]`);
+    if (tabEl) tabEl.focus();
+  }
 }
 
 function switchTrackChoice(trackId) {
   const next = trackId === 'consumer' ? 'consumer' : 'workforce';
   if (next === currentTrack) return;
   currentTrack = next;
+  openMetricKey = null;
   buildTrackStaticContent();
   stage.setTrack(next);
   if (!inGame) stage.setRunning(false);
@@ -468,7 +854,7 @@ function switchTrackChoice(trackId) {
   } catch {
     // ignore history API issues
   }
-  announce(`Selected ${getCfg().fullTitle}.`);
+  announce(`Switched to ${getCfg().fullTitle}.`);
 }
 
 // Title Screen bindings
@@ -477,23 +863,63 @@ dom.btnTrackConsumer.addEventListener('click', () => switchTrackChoice('consumer
 dom.btnDefend.addEventListener('click', () => {
   selectedRole = 'defend';
   syncTitleButtons();
-  announce('Defend selected.');
+  announce('Defend side selected.');
 });
 dom.btnAttack.addEventListener('click', () => {
   selectedRole = 'attack';
   syncTitleButtons();
-  announce('Attack selected.');
+  announce('Attack side selected.');
 });
-dom.btnStartGame.addEventListener('click', () => enterGame(selectedRole, false));
+dom.btnStartGame.addEventListener('click', () => enterGame(selectedRole, false, true));
 dom.btnBackMenu.addEventListener('click', openTitleMenu);
 
-// Audio controls
+// In-Header Quick Switchers & Pause
+dom.btnQuickTrack.addEventListener('click', () => {
+  const next = currentTrack === 'workforce' ? 'consumer' : 'workforce';
+  switchTrackChoice(next);
+});
+
+dom.btnQuickRole.addEventListener('click', () => {
+  selectedRole = selectedRole === 'defend' ? 'attack' : 'defend';
+  openMetricKey = null;
+  stage.setMode(selectedRole);
+  stage.setFocusSlot(selectedRole === 'defend' && activeTab !== 'threats' ? activeTab : null);
+  syncTitleButtons();
+  announce(`Switched to ${selectedRole} mode.`);
+});
+
+dom.btnPause.addEventListener('click', () => {
+  const running = stage.toggleRunning();
+  announce(running ? 'Simulation resumed.' : 'Simulation paused.');
+});
+
+// Clickable HUD metrics ("Why?" breakdown drawer)
+[dom.gaugeSecurity, dom.gaugeFriction, dom.gaugeCost].forEach((btn) => {
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.metric;
+    openMetricKey = openMetricKey === key ? null : key;
+    if (lastState) {
+      updateHudBreakdown(lastState);
+      if (openMetricKey) announce(dom.hudBreakdownText.textContent);
+    }
+  });
+});
+
+if (dom.btnCloseBreakdown) {
+  dom.btnCloseBreakdown.addEventListener('click', () => {
+    openMetricKey = null;
+    if (lastState) updateHudBreakdown(lastState);
+  });
+}
+
+// Audio controls (independent Music and SFX toggles, muted by default)
 function syncSoundButtons() {
   const effectiveMuted = !masterSoundOn || (!musicOn && !sfxOn);
   if (dom.btnMute) {
     dom.btnMute.classList.toggle('is-muted', effectiveMuted);
     dom.btnMute.setAttribute('aria-pressed', String(effectiveMuted));
-    dom.btnMute.setAttribute('aria-label', effectiveMuted ? 'Unmute music and sound effects' : 'Mute music and sound effects');
+    dom.btnMute.setAttribute('aria-label', effectiveMuted ? 'Turn sound on' : 'Mute sound');
     const iconOn = dom.btnMute.querySelector('.icon-sound-on');
     const iconOff = dom.btnMute.querySelector('.icon-sound-off');
     if (iconOn) iconOn.hidden = effectiveMuted;
@@ -517,9 +943,7 @@ function toggleSound(playConfirmation = true) {
   if (effectiveMuted) {
     masterSoundOn = true;
     if (!musicOn && !sfxOn) {
-      musicOn = true;
       sfxOn = true;
-      stage.setMusicEnabled(true);
       stage.setSfxEnabled(true);
     }
   } else {
@@ -530,24 +954,70 @@ function toggleSound(playConfirmation = true) {
   if (masterSoundOn && sfxOn && playConfirmation && inGame) {
     stage.sfx.play('switch');
   }
-  announce(masterSoundOn ? 'Music and sound on.' : 'Audio muted.');
+  announce(masterSoundOn ? 'Sound effects on.' : 'Audio muted.');
 }
 
-document.addEventListener('visibilitychange', () => stage.sfx.syncMusicState());
 syncSoundButtons();
 
-// Tab clicks & active panel clicks (Defend mode)
+// Preset clicks (Defend mode)
+if (dom.presetBar) {
+  dom.presetBar.addEventListener('click', (evt) => {
+    const btn = evt.target.closest('[data-defend-preset]');
+    if (!btn || !lastState || lastState.mode !== 'defend') return;
+    stage.applyDefendPreset(btn.dataset.defendPreset);
+    const label = btn.textContent.trim();
+    if (lastState) {
+      announce(`Applied ${label} preset. Defense ${lastState.security === null ? 'N/A' : lastState.security + '%'}.`);
+    }
+  });
+}
+
+// Live Threat Matrix click: solo that threat (or turn all 5 back on if already soloed)
+if (dom.threatMatrix) {
+  dom.threatMatrix.addEventListener('click', (evt) => {
+    const btn = evt.target.closest('[data-matrix-hacker]');
+    if (!btn || !lastState) return;
+    const id = btn.dataset.matrixHacker;
+    const activeIds = Object.keys(lastState.enabledHackers).filter((k) => lastState.enabledHackers[k]);
+    if (activeIds.length === 1 && activeIds[0] === id) {
+      stage.setAllHackers(true);
+      announce('All 5 threats turned back on.');
+    } else {
+      stage.soloHacker(id);
+      const h = getCfg().hackers.find((x) => x.id === id);
+      if (h) announce(`Testing ${h.line1} ${h.line2} solo. Tap again to restore all 5.`);
+    }
+  });
+}
+
+// Tab clicks & WAI-ARIA Arrow key support (Defend mode)
 dom.gateTabs.addEventListener('click', (evt) => {
   const tab = evt.target.closest('.gate-tab');
   if (!tab) return;
-  selectTab(tab.dataset.tab);
+  selectTab(tab.dataset.tab, false);
   if (masterSoundOn && sfxOn) stage.sfx.play('switch');
+});
+
+dom.gateTabs.addEventListener('keydown', (evt) => {
+  const order = ['shield', 'radar', 'door', 'threats'];
+  const idx = order.indexOf(activeTab);
+  if (idx === -1) return;
+  let nextIdx = null;
+  if (evt.key === 'ArrowRight') nextIdx = (idx + 1) % order.length;
+  else if (evt.key === 'ArrowLeft') nextIdx = (idx - 1 + order.length) % order.length;
+  else if (evt.key === 'Home') nextIdx = 0;
+  else if (evt.key === 'End') nextIdx = order.length - 1;
+  if (nextIdx !== null) {
+    evt.preventDefault();
+    selectTab(order[nextIdx], true);
+    if (masterSoundOn && sfxOn) stage.sfx.play('switch');
+  }
 });
 
 function handleThreatClick(evt) {
   if (evt.target.closest('[data-all-hackers]')) {
     stage.setAllHackers(true);
-    announce('All attackers on.');
+    announce('All 5 attackers turned on.');
     return true;
   }
   const chip = evt.target.closest('.hacker-chip');
@@ -556,7 +1026,8 @@ function handleThreatClick(evt) {
   const on = stage.toggleHacker(id);
   const meta = getCfg().hackers.find((h) => h.id === id);
   if (meta && lastState) {
-    announce(`${meta.line1} ${meta.line2} ${on ? 'on' : 'off'}. Defense ${lastState.security}%.`);
+    const defTxt = lastState.security === null ? 'N/A' : `${lastState.security}%`;
+    announce(`${meta.line1} ${meta.line2} ${on ? 'on' : 'off'}. Defense ${defTxt}.`);
   }
   return true;
 }
@@ -568,7 +1039,8 @@ dom.activePanel.addEventListener('click', (evt) => {
     const on = stage.toggleHelpDesk();
     const cfg = getCfg();
     if (lastState) {
-      announce(`${cfg.deskLabel} set to ${on ? cfg.deskOn : cfg.deskOff}. Defense ${lastState.security}%.`);
+      const defTxt = lastState.security === null ? 'N/A' : `${lastState.security}%`;
+      announce(`${cfg.deskLabel} set to ${on ? cfg.deskOn : cfg.deskOff}. Defense ${defTxt}.`);
     }
     return;
   }
@@ -579,7 +1051,8 @@ dom.activePanel.addEventListener('click', (evt) => {
   if (lastState) {
     const meta = SWITCH_MODES[btn.dataset.slot].find((m) => m.id === btn.dataset.mode);
     const slotTitle = getCfg().slotLabels[btn.dataset.slot];
-    if (meta) announce(`${slotTitle}: ${meta.label}. Defense ${lastState.security}%.`);
+    const defTxt = lastState.security === null ? 'N/A' : `${lastState.security}%`;
+    if (meta) announce(`${slotTitle}: ${meta.label}. Defense ${defTxt}.`);
   }
 });
 
@@ -592,7 +1065,7 @@ dom.canvas.addEventListener('click', (evt) => {
   const hit = stage.hitTestGate(x, y);
   if (!hit) return;
   if (activeTab !== hit) {
-    selectTab(hit);
+    selectTab(hit, false);
     if (masterSoundOn && sfxOn) stage.sfx.play('switch');
     announce(`Selected ${getCfg().slotLabels[hit]} controls.`);
   } else {
@@ -604,47 +1077,81 @@ dom.canvas.addEventListener('click', (evt) => {
   }
 });
 
-// Attack mode target & threats clicks
+// Attack mode target, Mystery controls & threats clicks (mode-guarded!)
 dom.targetGrid.addEventListener('click', (evt) => {
+  if (!lastState || lastState.mode !== 'attack') return;
   const btn = evt.target.closest('.target-card');
   if (!btn) return;
   stage.setAttackPreset(btn.dataset.preset);
   announce(`Target set to ${btn.querySelector('.target-title').textContent}.`);
 });
+
+dom.btnRevealMystery.addEventListener('click', () => {
+  stage.revealMystery();
+  announce(dom.mysteryMsg.textContent);
+});
+
+dom.btnRerollMystery.addEventListener('click', () => {
+  stage.rerollMystery();
+  announce('Rolled a new hidden Mystery Target.');
+});
+
 dom.attackThreats.addEventListener('click', handleThreatClick);
 
 dom.btnReset.addEventListener('click', () => {
   stage.fullReset();
-  announce('Simulator reset.');
+  announce('Game reset.');
 });
 
-// Below-the-fold Breach Legend "Test solo" enters game cleanly and isolates that attacker
+// Below-the-fold Attack Playbook "Test solo" preserves selectedRole when entering game
 if (dom.legendBreachGrid) {
   dom.legendBreachGrid.addEventListener('click', (evt) => {
     const btn = evt.target.closest('[data-solo-hacker]');
     if (!btn) return;
     const id = btn.dataset.soloHacker;
     if (!inGame) {
-      enterGame('defend', false);
+      enterGame(selectedRole, false, false);
     }
     stage.soloHacker(id);
     const meta = getCfg().hackers.find((h) => h.id === id);
     window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (dom.playHeading) dom.playHeading.focus();
     if (meta) {
-      announce(`Isolated ${meta.line1} ${meta.line2} in simulator.`);
+      announce(`Testing ${meta.line1} ${meta.line2} solo in ${selectedRole} mode.`);
     }
   });
 }
 
-// Guide & Audio Modal
+// Guide & Audio Modal with proper focus trap + background inert
+function setBackgroundInert(inertVal) {
+  [dom.mainWrap, dom.legendSection, dom.footer].forEach((el) => {
+    if (el) el.inert = inertVal;
+  });
+}
+
+function getModalFocusables() {
+  return Array.from(
+    dom.modal.querySelectorAll('button:not([hidden]):not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')
+  );
+}
+
 function openModal() {
+  lastModalOpener = document.activeElement;
   dom.modal.hidden = false;
+  setBackgroundInert(true);
   dom.btnCloseModal.focus();
 }
+
 function closeModal() {
   dom.modal.hidden = true;
-  dom.btnHelp.focus();
+  setBackgroundInert(false);
+  if (lastModalOpener && typeof lastModalOpener.focus === 'function') {
+    lastModalOpener.focus();
+  } else {
+    dom.btnHelp.focus();
+  }
 }
+
 dom.btnHelp.addEventListener('click', openModal);
 dom.btnCloseModal.addEventListener('click', closeModal);
 dom.modal.addEventListener('click', (evt) => {
@@ -652,33 +1159,40 @@ dom.modal.addEventListener('click', (evt) => {
 });
 dom.btnMute.addEventListener('click', () => toggleSound(true));
 
+// Independent Music / SFX toggles (no cross-muting bug!)
 dom.btnMusic.addEventListener('click', () => {
-  if (!masterSoundOn) {
+  const currentlyOn = masterSoundOn && musicOn;
+  if (!currentlyOn) {
     masterSoundOn = true;
     musicOn = true;
-    sfxOn = false;
-    stage.setSfxEnabled(false);
     stage.setMusicEnabled(true);
     stage.setSfx(true);
   } else {
-    musicOn = !musicOn;
-    stage.setMusicEnabled(musicOn);
+    musicOn = false;
+    stage.setMusicEnabled(false);
+    if (!sfxOn) {
+      masterSoundOn = false;
+      stage.setSfx(false);
+    }
   }
   syncSoundButtons();
   announce(`Background music ${masterSoundOn && musicOn ? 'on' : 'off'}.`);
 });
 
 dom.btnSfx.addEventListener('click', () => {
-  if (!masterSoundOn) {
+  const currentlyOn = masterSoundOn && sfxOn;
+  if (!currentlyOn) {
     masterSoundOn = true;
     sfxOn = true;
-    musicOn = false;
-    stage.setMusicEnabled(false);
     stage.setSfxEnabled(true);
     stage.setSfx(true);
   } else {
-    sfxOn = !sfxOn;
-    stage.setSfxEnabled(sfxOn);
+    sfxOn = false;
+    stage.setSfxEnabled(false);
+    if (!musicOn) {
+      masterSoundOn = false;
+      stage.setSfx(false);
+    }
   }
   syncSoundButtons();
   if (masterSoundOn && sfxOn && inGame) stage.sfx.play('switch');
@@ -687,18 +1201,43 @@ dom.btnSfx.addEventListener('click', () => {
 
 window.addEventListener('keydown', (evt) => {
   if (evt.metaKey || evt.ctrlKey || evt.altKey) return;
+
   if (!dom.modal.hidden) {
     if (evt.key === 'Escape') {
       evt.preventDefault();
       closeModal();
+      return;
+    }
+    if (evt.key === 'Tab') {
+      const focusables = getModalFocusables();
+      if (focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (evt.shiftKey && document.activeElement === first) {
+          evt.preventDefault();
+          last.focus();
+        } else if (!evt.shiftKey && document.activeElement === last) {
+          evt.preventDefault();
+          first.focus();
+        }
+      }
     }
     return;
   }
+
   if (!inGame) {
     if (evt.key === 'Enter' && document.activeElement === document.body) {
       evt.preventDefault();
-      enterGame(selectedRole, false);
+      enterGame(selectedRole, false, true);
     }
+    return;
+  }
+
+  const tag = document.activeElement?.tagName;
+  if (evt.key === ' ' && tag !== 'BUTTON' && tag !== 'A') {
+    evt.preventDefault();
+    const running = stage.toggleRunning();
+    announce(running ? 'Simulation resumed.' : 'Simulation paused.');
     return;
   }
 
@@ -711,21 +1250,41 @@ window.addEventListener('keydown', (evt) => {
     toggleSound(true);
   } else if (lastState && lastState.mode === 'defend') {
     if (key === '1') {
-      if (activeTab !== 'shield') selectTab('shield');
-      else stage.cycleSwitch('shield');
+      if (activeTab !== 'shield') {
+        selectTab('shield', false);
+        announce('Opened 1. Front Login controls.');
+      } else {
+        stage.cycleSwitch('shield');
+        const meta = SWITCH_MODES.shield.find((m) => m.id === lastState.stack.shield);
+        if (meta) announce(`Front Login set to ${meta.label}.`);
+      }
     } else if (key === '2') {
-      if (activeTab !== 'radar') selectTab('radar');
-      else stage.cycleSwitch('radar');
+      if (activeTab !== 'radar') {
+        selectTab('radar', false);
+        announce('Opened 2A. Carrier Signals controls.');
+      } else {
+        stage.cycleSwitch('radar');
+        const meta = SWITCH_MODES.radar.find((m) => m.id === lastState.stack.radar);
+        if (meta) announce(`Carrier Signals set to ${meta.label}.`);
+      }
     } else if (key === '3') {
-      if (activeTab !== 'door') selectTab('door');
-      else stage.cycleSwitch('door');
+      if (activeTab !== 'door') {
+        selectTab('door', false);
+        announce('Opened 2B. Step-Up controls.');
+      } else {
+        stage.cycleSwitch('door');
+        const meta = SWITCH_MODES.door.find((m) => m.id === lastState.stack.door);
+        if (meta) announce(`Step-Up set to ${meta.label}.`);
+      }
     } else if (key === '4') {
-      selectTab('door');
-      stage.toggleHelpDesk();
+      selectTab('door', false);
+      const on = stage.toggleHelpDesk();
+      const cfg = getCfg();
+      announce(`${cfg.deskLabel} set to ${on ? cfg.deskOn : cfg.deskOff}.`);
     }
   }
 });
 
 if (init.skipIntro) {
-  enterGame(selectedRole, false);
+  enterGame(selectedRole, false, false);
 }
