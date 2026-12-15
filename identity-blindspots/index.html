@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Identity Blindspots | Interactive Auth &amp; Security Game</title>
-  <meta name="description" content="Interactive 2D identity security game. Test Passkeys, Carrier Signals, Silent SIM (TS.43), RCS, and recovery rules against 5 Workforce IT attacks and 5 Consumer (B2C) attacks.">
+  <meta name="description" content="Interactive identity security demo. Watch help-desk scams, SIM swaps, stolen sessions, and synthetic identities hit a live login system, then test which checks stop them. 6 workforce attacks and 7 consumer attacks.">
   <meta name="author" content="Harrison Greanias">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="theme-color" content="#070a12">
+  <meta name="theme-color" content="#0b0e13">
   <link rel="canonical" href="https://loungeless.com/identity-blindspots/">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -23,66 +23,90 @@
   <meta name="twitter:site" content="@Loungeless">
   <meta name="twitter:creator" content="@Loungeless">
   <meta name="twitter:title" content="Identity Blindspots | Interactive Auth &amp; Security Game">
-  <meta name="twitter:description" content="Switch between Workforce IT (help-desk pretexts, fake hires, voice clones) and Consumer B2C (SMS bots, 5-min eSIM swaps, scam calls) to test your auth stack live.">
+  <meta name="twitter:description" content="Watch real attack patterns hit a live login system: help-desk scams, voice clones, SIM swaps, stolen sessions, and synthetic identities. Then fix the gaps.">
   <meta name="twitter:image" content="https://loungeless.com/assets/identity-blindspots-social.png">
   <meta name="twitter:image:alt" content="Identity Blindspots interactive 2D identity security game on Loungeless">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./sim.css?v=31">
+  <link rel="stylesheet" href="./sim.css?v=32">
 </head>
 <body>
   <main class="game-fold" id="top" aria-label="Identity Blindspots Game">
-    <!-- SCREEN 1: CLEAN START MENU -->
+    <!-- SCREEN 1: INTRO + START MENU -->
     <section class="title-screen" id="title-screen" aria-labelledby="title-heading">
-      <div class="title-card">
-        <div class="title-top-row">
-          <span class="title-eyebrow">Interactive 2D Game</span>
-          <a class="icon-btn home-btn" href="/" aria-label="Back to loungeless.com home page" title="loungeless.com">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
-          </a>
-        </div>
-
-        <h1 class="title-heading" id="title-heading" tabindex="-1">Identity Blindspots</h1>
-        <p class="title-sub">See which attacks sneak past your front login, then tighten the 2nd gate before they hit the vault.</p>
-
-        <div class="how-it-works" aria-label="How the 2 gates work">
-          <span class="how-item"><strong>Gate 1:</strong> Checks routine logins.</span>
-          <span class="how-item"><strong>Gate 2:</strong> Catches swaps, scams, and resets.</span>
-        </div>
-
-        <div class="title-group">
-          <span class="title-step-label">1. Pick Scenario</span>
-          <div class="title-choice-grid" role="group" aria-label="Choose scenario track">
-            <button type="button" class="choice-card is-active" id="btn-track-workforce" aria-pressed="true">
-              <strong class="choice-title">Workforce IT</strong>
-              <span class="choice-sub">Help desk, fake hires, and voice clones</span>
-            </button>
-            <button type="button" class="choice-card" id="btn-track-consumer" aria-pressed="false">
-              <strong class="choice-title">Consumer (B2C)</strong>
-              <span class="choice-sub">Signup conversion, SMS bots, and eSIMs</span>
-            </button>
+      <div class="title-layout">
+        <div class="title-card">
+          <div class="title-top-row">
+            <span class="title-eyebrow">Interactive demo · about 2 minutes</span>
+            <a class="icon-btn home-btn" href="/" aria-label="Back to loungeless.com home page" title="loungeless.com">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
+            </a>
           </div>
-        </div>
 
-        <div class="title-group">
-          <span class="title-step-label">2. Pick Side</span>
-          <div class="title-choice-grid" role="group" aria-label="Choose role">
-            <button type="button" class="choice-card choice-defend is-active" id="btn-mode-defend" aria-pressed="true">
-              <strong class="choice-title">Defend</strong>
-              <span class="choice-sub">Stop all 5 threats at lean cost</span>
-            </button>
-            <button type="button" class="choice-card choice-attack" id="btn-mode-attack" aria-pressed="false">
-              <strong class="choice-title">Attack</strong>
-              <span class="choice-sub">Test weak stacks and Mystery Target</span>
-            </button>
+          <h1 class="title-heading" id="title-heading" tabindex="-1">Identity <span class="title-accent">Blindspots</span></h1>
+          <p class="title-sub">Attackers rarely beat a strong login head-on. They go around it: the help desk, a hijacked phone number, a stolen session.</p>
+          <p class="title-sub title-sub-2">This demo runs those attacks against a live login so you can see where each one gets in and what shuts it down.</p>
+
+          <ol class="how-steps" aria-label="How to play">
+            <li class="how-step"><span class="how-num" aria-hidden="true">1</span><span><strong>Watch.</strong> Red attackers head for the vault. Green users need in too.</span></li>
+            <li class="how-step"><span class="how-num" aria-hidden="true">2</span><span><strong>Fix.</strong> Tap a gate and pick a stronger check.</span></li>
+            <li class="how-step"><span class="how-num" aria-hidden="true">3</span><span><strong>Win.</strong> Block them all without locking out real people or blowing up your bill.</span></li>
+          </ol>
+
+          <div class="title-group">
+            <span class="title-step-label" id="label-pick-track">Whose accounts?</span>
+            <div class="title-choice-grid" role="group" aria-labelledby="label-pick-track">
+              <button type="button" class="choice-card is-active" id="btn-track-workforce" aria-pressed="true">
+                <strong class="choice-title">Employees</strong>
+                <span class="choice-sub">Help desk scams, fake hires</span>
+              </button>
+              <button type="button" class="choice-card" id="btn-track-consumer" aria-pressed="false">
+                <strong class="choice-title">Customers</strong>
+                <span class="choice-sub">Signup bots, eSIM swaps</span>
+              </button>
+            </div>
           </div>
+
+          <div class="title-group">
+            <span class="title-step-label" id="label-pick-side">Your side</span>
+            <div class="title-choice-grid" role="group" aria-labelledby="label-pick-side">
+              <button type="button" class="choice-card choice-defend is-active" id="btn-mode-defend" aria-pressed="true">
+                <strong class="choice-title">Defend</strong>
+                <span class="choice-sub">Block every attacker</span>
+              </button>
+              <button type="button" class="choice-card choice-attack" id="btn-mode-attack" aria-pressed="false">
+                <strong class="choice-title">Attack</strong>
+                <span class="choice-sub">Break weak setups, crack a mystery</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="play-cta" id="btn-start-game">Start Defending →</button>
+          <p class="title-audio-note">Starts muted, so it is safe to open anywhere.</p>
         </div>
 
-        <button type="button" class="play-cta" id="btn-start-game">Start Defending →</button>
-        <p class="title-audio-note">Starts muted so you can open it anywhere. Turn sound on anytime inside.</p>
-
-        <a class="title-legend-link" href="#breach-legend">Read the 5 attack playbooks &amp; defenses ↓</a>
+        <aside class="title-preview" aria-labelledby="preview-heading">
+          <div class="preview-head">
+            <div class="preview-id">
+              <span class="preview-art" id="preview-art" aria-hidden="true"></span>
+              <div>
+                <span class="preview-eyebrow">How 1 attack works</span>
+                <h2 class="preview-heading" id="preview-heading">Help Desk Pretext</h2>
+              </div>
+            </div>
+            <div class="ex-mode" role="group" aria-label="Show this attack with or without the fix">
+              <button type="button" class="ex-mode-btn is-active" data-preview-mode="open" aria-pressed="true">No fix</button>
+              <button type="button" class="ex-mode-btn" data-preview-mode="fixed" aria-pressed="false">With fix</button>
+            </div>
+          </div>
+          <div class="sb" id="preview-board" data-mode="open"></div>
+          <p class="preview-lesson" id="preview-lesson"></p>
+          <div class="preview-foot">
+            <button type="button" class="nav-btn" id="btn-preview-next">Next attack →</button>
+            <a class="title-legend-link" href="#breach-legend" id="link-all-playbooks">All attacks ↓</a>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -96,9 +120,9 @@
           <button type="button" class="nav-btn menu-btn" id="btn-back-menu">← Menu</button>
 
           <div class="quick-switchers" role="group" aria-label="Switch track or side">
-            <button type="button" class="switch-pill" id="btn-quick-track" aria-label="Switch scenario track">
-              <span class="switch-pill-k">Track</span>
-              <strong class="switch-pill-v" id="label-quick-track">Workforce</strong>
+            <button type="button" class="switch-pill" id="btn-quick-track" aria-label="Switch between employee and customer accounts">
+              <span class="switch-pill-k">Accounts</span>
+              <strong class="switch-pill-v" id="label-quick-track">Employees</strong>
             </button>
             <button type="button" class="switch-pill" id="btn-quick-role" data-role="defend" aria-label="Switch between Defend and Attack mode">
               <span class="switch-pill-k">Side</span>
@@ -173,10 +197,22 @@
         <button type="button" class="hud-breakdown-close" id="btn-close-breakdown" aria-label="Hide metric explanation">Done</button>
       </div>
 
+      <!-- FIRST-RUN COACH (3 short steps, auto-advances when the player does the thing) -->
+      <section class="coach" id="coach" aria-labelledby="coach-step" hidden>
+        <div class="coach-copy">
+          <span class="coach-step" id="coach-step">Step 1 of 3</span>
+          <p class="coach-text" id="coach-text" aria-live="polite"></p>
+        </div>
+        <div class="coach-actions">
+          <button type="button" class="coach-btn coach-next" id="btn-coach-next">Next</button>
+          <button type="button" class="coach-btn coach-skip" id="btn-coach-skip">Skip tour</button>
+        </div>
+      </section>
+
       <!-- BLOCK 2: 2D ARENA + TAKEAWAY + ACCESSIBLE LIVE THREAT MATRIX -->
       <section class="stage-card" aria-label="Live two-gate identity board and threat status">
         <div class="goal-strip" id="goal-strip">
-          <span class="goal-text" id="goal-text">Goal: Stop all 5 threats at Low or Med API cost without locking out staff.</span>
+          <span class="goal-text" id="goal-text">Goal: Block all 6 attackers without slowing down staff or blowing up your bill.</span>
           <span class="live-counts" id="live-counts" aria-live="off">Blocked: 0 · Breaches: 0</span>
         </div>
 
@@ -224,15 +260,16 @@
       </section>
 
       <!-- BLOCK 4: ACCESSIBLE & MOBILE-LEGIBLE LIVE THREAT STATUS STRIP -->
-      <section class="threat-matrix-card" aria-label="Live status of all 5 threats">
+      <section class="threat-matrix-card" aria-labelledby="matrix-title">
         <div class="threat-matrix-head">
-          <span class="matrix-title">Live Threat Status (tap any threat to solo)</span>
+          <span class="matrix-title" id="matrix-title">Attackers · tap one to see how it works</span>
           <span class="matrix-last-event" id="matrix-last-event">Watching traffic...</span>
+          <button type="button" class="nav-btn matrix-all-btn" id="btn-matrix-all" hidden>Turn all back on</button>
         </div>
-        <div class="threat-matrix" id="threat-matrix" role="list"></div>
+        <div class="threat-matrix" id="threat-matrix" role="group" aria-labelledby="matrix-title"></div>
       </section>
 
-      <a class="legend-cue" href="#breach-legend">Read the 5 attack playbooks &amp; API guide ↓</a>
+      <a class="legend-cue" href="#breach-legend">All attack playbooks and the controls guide ↓</a>
     </section>
 
     <div class="sr-only" id="live-announcer" aria-live="polite" aria-atomic="true"></div>
@@ -242,7 +279,7 @@
   <section class="legend-section" id="breach-legend" aria-labelledby="legend-heading">
     <div class="legend-header">
       <div>
-        <h2 class="legend-heading" id="legend-heading">The 5 Workforce Attack Playbooks</h2>
+        <h2 class="legend-heading" id="legend-heading">6 attacks on employee accounts</h2>
         <p class="legend-sub" id="legend-sub">How each corporate identity attack works in the real world, and which control stops it.</p>
       </div>
       <a class="back-top-link" href="#top">Back to top ↑</a>
@@ -268,9 +305,12 @@
         <button type="button" class="nav-btn" id="btn-close-modal" aria-label="Close guide">Close</button>
       </div>
 
-      <p class="modal-intro">
-        Green checkmark characters are normal users on cellular and Wi-Fi. Labeled attackers test Gate 1 (Front Login) and Gate 2 (Carrier Signals + Step-Up Recovery) on their way to the vault. Tap any gate tab below or tap a gate directly on the board.
-      </p>
+      <ol class="how-steps how-steps-modal" aria-label="How to play">
+        <li class="how-step"><span class="how-num" aria-hidden="true">1</span><span><strong>Watch.</strong> Red name tags are attackers. Green check marks are real users on cell or Wi-Fi. Anyone who reaches the vault got in.</span></li>
+        <li class="how-step"><span class="how-num" aria-hidden="true">2</span><span><strong>Fix.</strong> Gate 1 is the everyday login. Gate 2 catches the risky stuff: 2A asks the carrier about the phone, 2B re-checks resets and big moves. Tap a gate tab or the gate on the board.</span></li>
+        <li class="how-step"><span class="how-num" aria-hidden="true">3</span><span><strong>Win.</strong> Get Defense to 100% while keeping Friction low and API Cost in check. Tap any attacker in the list to watch how that hack works.</span></li>
+      </ol>
+      <button type="button" class="nav-btn replay-tour-btn" id="btn-replay-tour">Replay the 3-step tour</button>
 
       <p class="modal-caveat">
         <strong>Real-world caveats:</strong> Carrier Signals and Silent SIM (TS.43) depend on carrier coverage by country, desktop logins need a phone handoff, Scam Signal covers native carrier calls (not WhatsApp or Teams), and US-based mule farms need endpoint controls beyond carrier KYC.
@@ -288,6 +328,46 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=31"></script>
+  <!-- HOW-THIS-HACK-WORKS EXPLAINER (animated storyboard per attack) -->
+  <div class="modal-backdrop explainer-backdrop" id="explainer-modal" role="dialog" aria-modal="true" aria-labelledby="explainer-title" hidden>
+    <div class="modal-card explainer-card">
+      <div class="modal-head">
+        <div class="ex-id">
+          <span class="ex-art" id="explainer-art" aria-hidden="true"></span>
+          <div>
+            <span class="ex-tag" id="explainer-tag">How this hack works</span>
+            <h2 class="ex-title" id="explainer-title">Attack</h2>
+          </div>
+        </div>
+        <button type="button" class="nav-btn" id="btn-close-explainer">Close</button>
+      </div>
+
+      <p class="ex-lesson" id="explainer-lesson"></p>
+
+      <div class="ex-controls">
+        <div class="ex-mode" role="group" aria-label="Show the attack with or without the fix">
+          <button type="button" class="ex-mode-btn is-active" data-ex-mode="open" aria-pressed="true">No fix</button>
+          <button type="button" class="ex-mode-btn" data-ex-mode="fixed" aria-pressed="false">With the fix</button>
+        </div>
+        <button type="button" class="nav-btn ex-play" id="btn-explainer-play" aria-pressed="false">Pause</button>
+      </div>
+
+      <div class="sb" id="explainer-board" data-mode="open"></div>
+
+      <div class="ex-fix">
+        <span class="ex-fix-label">What stops it</span>
+        <strong class="ex-fix-name" id="explainer-fix"></strong>
+        <p class="ex-fix-text" id="explainer-fix-text"></p>
+        <p class="ex-where"><span class="ex-where-k">In the game:</span> <span id="explainer-where"></span></p>
+      </div>
+
+      <div class="ex-actions">
+        <button type="button" class="ex-primary" id="btn-explainer-solo">Test it on the board</button>
+        <button type="button" class="nav-btn" id="btn-explainer-next">Next attack →</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=32"></script>
 </body>
 </html>

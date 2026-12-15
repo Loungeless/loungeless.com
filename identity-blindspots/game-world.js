@@ -1,19 +1,19 @@
 /*
- * IDENTITY BLINDSPOTS - Two-Track (Workforce vs. Consumer) Two-Gate Filtration World (v31)
- * - Workforce (Corporate IT): Help Desk Pretext, Fake Remote Hire, Live SMS Phisher, AI Voice Clone, Carrier SIM Swap
- * - Consumer (B2C Growth): SMS OTP Bots, 5-Min eSIM Swap, Fake Bank Caller, Fake Text Smisher, Recycled Phone ID
+ * IDENTITY BLINDSPOTS - Two-Track (Workforce vs. Consumer) Two-Gate Filtration World (v32)
+ * - Workforce (Corporate IT): Help Desk Pretext, Fake Remote Hire, Live SMS Phisher, AI Voice Clone, Carrier SIM Swap, Stolen Session
+ * - Consumer (B2C Growth): SMS OTP Bots, 5-Min eSIM Swap, Fake Bank Caller, Fake Text Smisher, Recycled Phone ID, Synthetic ID, Stolen Session
  * - 1st Gate (Front Login / Signup) -> Upper Express Lane vs. Lower 2nd Gate (Signals + Step-Up & Recovery)
  * - Frame-rate independent (deltaTime), idle-paused RAF loop, muted by default, zero real company names on villain sprites.
  */
 
 const PAL = {
-  bg: '#070b12',
-  floor: '#0b1019',
-  laneExpress: '#0f1821',
-  laneStepUp: '#0e1420',
-  ramp: '#0d141f',
-  wall: '#131d2b',
-  wallTop: '#1f2f45',
+  bg: '#0a0d12',
+  floor: '#0e1218',
+  laneExpress: '#131922',
+  laneStepUp: '#11161f',
+  ramp: '#10151d',
+  wall: '#19202b',
+  wallTop: '#2b3544',
   green: '#34d399',
   greenDark: '#052e20',
   cyan: '#22d3ee',
@@ -58,7 +58,7 @@ const GOOD_USER_VARIANTS = [
 
 const WORKFORCE_HACKERS = [
   {
-    id: 'spider',
+    id: 'helpdesk',
     line1: 'Help Desk',
     line2: 'Pretext',
     shortMobile: 'Help Desk',
@@ -73,7 +73,7 @@ const WORKFORCE_HACKERS = [
     counter: 'Switch Lost-Phone Desk in 2B to Mgr + 1h Pass so support cannot reset MFA with basic security questions. Require a pre-registered manager callback and a 1-hour pass.'
   },
   {
-    id: 'dprk',
+    id: 'fake_hire',
     line1: 'Fake Remote',
     line2: 'IT Hire',
     shortMobile: 'Fake Hire',
@@ -103,7 +103,7 @@ const WORKFORCE_HACKERS = [
     counter: 'Origin-bound Passkeys or Silent SIM (TS.43) eliminate typed 6-digit codes at Gate 1. Close SMS fallback in 2B too, or phishers will pivot to recovery resets.'
   },
   {
-    id: 'retool',
+    id: 'voice_clone',
     line1: 'AI Voice',
     line2: 'Clone',
     shortMobile: 'Voice Clone',
@@ -118,7 +118,7 @@ const WORKFORCE_HACKERS = [
     counter: 'Passkeys and Silent SIM (TS.43) leave no 6-digit code on screen to read aloud. Full Signals (Scam Signal) flags an active cellular call with an unknown caller during step-up. Caveat: Scam Signal covers native carrier calls, not encrypted chat apps like Teams or WhatsApp.'
   },
   {
-    id: 'sec',
+    id: 'sim_swap',
     line1: 'Carrier',
     line2: 'SIM Swap',
     shortMobile: 'SIM Swap',
@@ -133,6 +133,25 @@ const WORKFORCE_HACKERS = [
     counter: 'Turn on SIM Swap or Full Signals in 2A to check whether the carrier just moved the SIM before allowing any recovery or step-up. Passkeys help routine login, but SIM Swap detection closes the carrier reset path.'
   }
 ];
+
+// Shared by both tracks: infostealer malware lifts a logged-in session and replays it, skipping every login gate.
+const SESSION_HIJACKER = {
+  id: 'session_hijack',
+  line1: 'Stolen',
+  line2: 'Session',
+  shortMobile: 'Stolen Session',
+  attackTag: 'Cookie Theft',
+  year: '2023+',
+  hostile: true,
+  color: '#a3e635',
+  accent: '#fbbf24',
+  precedent: 'Real-world pattern: infostealer malware hidden in cracked apps and fake browser plugins, with stolen session cookies sold in bulk on criminal markets.',
+  story: 'Malware on a laptop copies the browser cookie that says "already logged in." The attacker loads it on their own machine and skips the login entirely, passkey and all.',
+  stoppedBy: ['Silent SIM Step-Up (2B) on risky moves', 'Full Signals: Location (partial, 2A)'],
+  counter: 'Re-check the person on risky moves like changing payout details, adding a device, or exporting data. Silent SIM in 2B asks the real SIM, which the attacker does not have. Full Signals catches some replays from the wrong country, but not ones routed through a nearby proxy.'
+};
+
+WORKFORCE_HACKERS.push(SESSION_HIJACKER);
 
 const CONSUMER_HACKERS = [
   {
@@ -151,7 +170,7 @@ const CONSUMER_HACKERS = [
     counter: 'Silent Cell IP or Silent SIM (TS.43) verifies the phone without sending a paid outbound text. Full Signals in 2A also blocks VoIP and high-risk carrier prefixes before an OTP fires.'
   },
   {
-    id: 'coinbase',
+    id: 'esim_swap',
     line1: '5-Min',
     line2: 'eSIM Swap',
     shortMobile: 'eSIM Swap',
@@ -205,12 +224,29 @@ const CONSUMER_HACKERS = [
     hostile: true,
     color: '#38bdf8',
     accent: '#fbbf24',
-    precedent: 'Real-world precedent: Recycled mobile numbers and synthetic identity signups hijacking stored payment methods.',
-    story: 'Fraudsters sign up with fake identity details or claim a recycled phone number dropped by a prior owner to trigger SMS resets and take over saved cards.',
-    stoppedBy: ['Lost-Phone Recovery: Carrier KYC + ID (2B)', 'Full Signals: KYC + Tenure (partial in 2A)'],
-    counter: 'Turn on Carrier KYC + ID in 2B for lost-phone recovery, and add Full Signals in 2A (Subscriber Match, Number Recycling, Age Verification) so recycled numbers and fake IDs get caught without forcing ID uploads on every normal shopper.'
+    precedent: 'Real-world pattern: carriers reassign dropped numbers after a few months, and the new owner inherits every account still tied to that number.',
+    story: 'Someone gets handed a recycled phone number that used to belong to your customer, taps "Forgot password," and the reset code lands on their phone. Saved cards come with it.',
+    stoppedBy: ['Lost-Phone Recovery: Carrier KYC + ID (2B)', 'Full Signals: Number Recycling (partial in 2A)'],
+    counter: 'Turn on Carrier KYC + ID in 2B so a reset checks that the current owner of the number is still your customer. Full Signals in 2A flags some numbers that recently changed hands, without forcing ID uploads on every normal shopper.'
+  },
+  {
+    id: 'synthetic',
+    line1: 'Synthetic',
+    line2: 'Identity',
+    shortMobile: 'Synthetic ID',
+    attackTag: 'Fake Person',
+    year: 'Ongoing',
+    hostile: true,
+    color: '#f472b6',
+    accent: '#38bdf8',
+    precedent: 'Real-world pattern: "Frankenstein" identities built from a real stolen ID number plus a made-up name, used to open accounts and run up credit lines.',
+    story: 'Fraudsters stitch a real stolen ID number to a fake name, buy a fresh prepaid SIM, and sign up. Every phone check passes because it really is their phone.',
+    stoppedBy: ['Full Signals: KYC Match + Number Age (2A)', 'Hard Block (2B, hurts shoppers)'],
+    counter: 'Silent SIM and passkeys prove someone holds a phone, not who they are. Full Signals in 2A asks the carrier whether the name matches and how old the number is. A 3-day-old prepaid number under a different name is a loud red flag.'
   }
 ];
+
+CONSUMER_HACKERS.push(SESSION_HIJACKER);
 
 export const CHARACTER_ROSTER = [...WORKFORCE_HACKERS, ...FRIENDLY_ROSTER];
 
@@ -351,7 +387,7 @@ export const ATTACK_TARGETS = [
   {
     id: 'api_no_desk',
     label: 'Full Signals (Open Desk)',
-    sub: 'Strong APIs, open KBA desk',
+    sub: 'Strong APIs, easy help desk',
     stack: { radar: 'insights', shield: 'passkeys', door: 'ts43_step', helpDesk: false }
   },
   {
@@ -408,9 +444,9 @@ export const TRACK_CONFIGS = {
     fullTitle: 'Workforce IT',
     metric2Label: 'Friction',
     rampLabel: 'HELP DESK',
-    goalLine: 'Goal: Stop all 5 threats at Low or Med API cost without locking out staff.',
-    legendHeading: 'The 5 Workforce Attack Playbooks',
-    legendSub: 'How each corporate identity attack works in the real world, and which control stops it.',
+    goalLine: 'Goal: Block all 6 attackers without slowing down staff or blowing up your bill.',
+    legendHeading: '6 attacks on employee accounts',
+    legendSub: 'How each attack on employee accounts works in the real world, and which check stops it. Tap Watch to see it play out.',
     slotLabels: {
       shield: '1. Front Login',
       radar: '2A. Carrier Signals',
@@ -419,7 +455,7 @@ export const TRACK_CONFIGS = {
     passkeyShort: 'Passkey',
     passkeySub: 'Phishing-proof biometric login with zero per-login API fee (IT can mandate enrollment).',
     deskLabel: 'Lost-Phone Desk',
-    deskOff: 'Open KBA',
+    deskOff: 'Security Qs',
     deskOn: 'Mgr + 1h Pass',
     hackers: WORKFORCE_HACKERS,
     roster: [...WORKFORCE_HACKERS, ...FRIENDLY_ROSTER],
@@ -432,9 +468,9 @@ export const TRACK_CONFIGS = {
     fullTitle: 'Consumer (B2C)',
     metric2Label: 'Conversion',
     rampLabel: 'RECOVERY',
-    goalLine: 'Goal: Stop all 5 threats while keeping signup conversion High and API cost controlled.',
-    legendHeading: 'The 5 Consumer (B2C) Attack Playbooks',
-    legendSub: 'High-volume B2C threats where signup conversion matters and you cannot force passkeys or manager callbacks.',
+    goalLine: 'Goal: Block all 7 attackers while keeping signups easy and your bill in check.',
+    legendHeading: '7 attacks on customer accounts',
+    legendSub: 'High-volume attacks on customer accounts, where every extra signup step costs you customers. Tap Watch to see each one play out.',
     slotLabels: {
       shield: '1. Signup & Login',
       radar: '2A. Carrier Signals',
@@ -961,10 +997,10 @@ export class ArcadeFiltrationStage {
       if (a.x < 755) a.passedStepAuth = false;
       if (!a.hostile) continue;
       const evalInfo = this.getThreatEvaluation(a.id);
-      if (a.inStepUpLane && a.x >= 566 && (a.id === 'sec' || a.id === 'coinbase') && this.stack.radar !== 'off') {
-        this.zapActor(a, a.id === 'coinbase' ? 'eSIM Stopped' : 'SIM Stopped', PAL.green);
-      } else if (a.inStepUpLane && a.x >= 566 && fullSignals && (a.id === 'dprk' || a.id === 'scamcall' || a.id === 'retool' || a.id === 'pumper')) {
-        this.zapActor(a, a.id === 'dprk' ? 'KYC Flagged' : a.id === 'pumper' ? 'Bot Cut' : 'Call Alert', PAL.green);
+      if (a.inStepUpLane && a.x >= 566 && (a.id === 'sim_swap' || a.id === 'esim_swap') && this.stack.radar !== 'off') {
+        this.zapActor(a, a.id === 'esim_swap' ? 'eSIM Stopped' : 'SIM Stopped', PAL.green);
+      } else if (a.inStepUpLane && a.x >= 566 && fullSignals && (a.id === 'fake_hire' || a.id === 'synthetic' || a.id === 'scamcall' || a.id === 'voice_clone' || a.id === 'pumper')) {
+        this.zapActor(a, a.id === 'fake_hire' || a.id === 'synthetic' ? 'KYC Flagged' : a.id === 'pumper' ? 'Bot Cut' : 'Call Alert', PAL.green);
       } else if (a.x >= 732 && evalInfo.score >= 1) {
         this.zapActor(a, 'Blocked', PAL.green);
       }
@@ -1046,7 +1082,7 @@ export class ArcadeFiltrationStage {
     const meta = roster.find((c) => c.id === charId) || roster[0];
     const seq = this.spawnSeq++;
     const laneJitter = seq % 2 === 0 ? -12 : 12;
-    const baseSpeed = charId === 'coinbase' || charId === 'pumper' ? 1.24 : boosted ? 1.18 : 1.02;
+    const baseSpeed = charId === 'esim_swap' || charId === 'pumper' ? 1.24 : boosted ? 1.18 : 1.02;
 
     let highValueGood = false;
     let persona = null;
@@ -1121,24 +1157,40 @@ export class ArcadeFiltrationStage {
     const fullSignals = radar === 'insights' || radar === 'all';
 
     // SIM Swap / 5-Min eSIM Swap
-    if (charId === 'sec' || charId === 'coinbase') {
+    if (charId === 'sim_swap' || charId === 'esim_swap') {
       if (radar !== 'off') return { score: 1, status: 'blocked', gate: '2A', reason: radar === 'all' ? 'Stopped at 1A Signals' : 'Stopped at 2A SIM Swap' };
       if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
       return { score: 0, status: 'breaching', gate: 'vault', reason: 'Slips past Gate 2 (turn on SIM Swap in 2A)' };
     }
 
     // Help Desk Pretext
-    if (charId === 'spider' || charId === 'mgm') {
+    if (charId === 'helpdesk') {
       if (helpDesk) return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by Mgr + 1h Pass' };
       if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
-      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Tricks open KBA help desk (fix in 2B)' };
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Talks the help desk into a reset (fix in 2B)' };
     }
 
     // Fake Remote IT Hire
-    if (charId === 'dprk') {
+    if (charId === 'fake_hire') {
       if (fullSignals) return { score: 1, status: 'blocked', gate: '2A', reason: 'Flagged by 2A Full Signals' };
       if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
       return { score: 0, status: 'breaching', gate: 'vault', reason: 'Issued valid login (needs Full Signals in 2A)' };
+    }
+
+    // Synthetic Identity: owns a real SIM, so every login check passes. Only an identity check helps.
+    if (charId === 'synthetic') {
+      if (fullSignals) return { score: 1, status: 'blocked', gate: '2A', reason: 'Name and number age fail 2A KYC Match' };
+      if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Own SIM passes every login (needs Full Signals in 2A)' };
+    }
+
+    // Stolen Session: skips Gate 1 entirely, so only a re-check on risky moves helps.
+    if (charId === 'session_hijack') {
+      if (door === 'ts43_step') return { score: 1, status: 'blocked', gate: '2B', reason: '2B Silent SIM re-check on risky moves' };
+      if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
+      if (door === 'rcs_check') return { score: 0.5, status: 'partial', gate: '2B', reason: '2B code goes to the real phone, but can be talked out' };
+      if (fullSignals) return { score: 0.5, status: 'partial', gate: '2A', reason: '2A Location catches far-away replays only' };
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Skips login entirely (fix 2B Step-Up)' };
     }
 
     // SMS OTP Bot Farm
@@ -1191,7 +1243,7 @@ export class ArcadeFiltrationStage {
     }
 
     // AI Voice Clone
-    if (charId === 'retool') {
+    if (charId === 'voice_clone') {
       if (shield === 'sms' || shield === 'rcs') {
         if (radar === 'all') {
           return { score: 1, status: 'blocked', gate: '2A', reason: 'Flagged at 1A Call Alert (high cost)' };
@@ -1227,7 +1279,7 @@ export class ArcadeFiltrationStage {
         return 'Mystery Target: watch who gets zapped at Gate 1, 2A, or 2B, then tap Reveal Stack to check your guess.';
       }
       if (activeHackers.length === 0) {
-        return 'All 5 attackers are OFF. Turn on any attacker below to test this target.';
+        return 'Every attacker is off. Turn 1 on below to test this target.';
       }
       const breachingIds = activeHackers.filter((id) => evaluations[id].score < 1);
       if (breachingIds.length === 0) {
@@ -1242,7 +1294,7 @@ export class ArcadeFiltrationStage {
     }
 
     if (activeHackers.length === 0) {
-      return 'All 5 threats are turned OFF. Open the Threats tab to turn them back on.';
+      return 'Every attacker is off. Open the Threats tab to turn them back on.';
     }
     if (shield === 'silent_ip' && door === 'hard_lock') {
       return 'Wi-Fi Lockout: Cell IP sends Wi-Fi users to Gate 2B, where Hard Block kicks them out. Switch 2B to Silent SIM.';
@@ -1266,27 +1318,34 @@ export class ArcadeFiltrationStage {
         : 'Stack Hardened! Free Passkeys cover routine logins while Full Signals and Manager Pass stop fake hires and help-desk pretexts.';
     }
 
-    if (shield === 'sms' && (leaking.includes('sms_phish') || leaking.includes('smisher') || leaking.includes('retool'))) {
+    if (leaking.length === 1 && leaking[0] === 'session_hijack') {
+      return '1 gap left: a Stolen Session skips the login entirely. Set 2B Step-Up to Silent SIM so risky moves get re-checked.';
+    }
+
+    if (shield === 'sms' && (leaking.includes('sms_phish') || leaking.includes('smisher') || leaking.includes('voice_clone'))) {
       return isConsumer
         ? 'Gate 1 Leak: Plain SMS codes get phished and pumped by bots. Upgrade Gate 1 Login to Silent SIM (TS.43).'
         : 'Gate 1 Leak: Plain SMS codes get phished right at front login. Upgrade Gate 1 Login to Passkey or Silent SIM.';
     }
 
     if (!isConsumer) {
-      if (leaking.length === 1 && leaking[0] === 'spider' && !helpDesk) {
-        return '1 gap left: Help Desk Pretext slips through open KBA resets. Open Step-Up (2B) and flip Lost-Phone Desk to Mgr + 1h Pass.';
+      if (leaking.length === 1 && leaking[0] === 'helpdesk' && !helpDesk) {
+        return '1 gap left: Help Desk Pretext talks its way past easy security questions. Open Step-Up (2B) and flip Lost-Phone Desk to Mgr + 1h Pass.';
       }
-      if (leaking.includes('dprk') && radar !== 'insights' && radar !== 'all') {
+      if (leaking.includes('fake_hire') && radar !== 'insights' && radar !== 'all') {
         return 'Fake Hire Bypass: Passkeys and SIM-Swap-Only miss fake remote hires. Set 2A Signals to Full Signals.';
       }
       if ((shield === 'passkeys' || shield === 'ts43') && (door === 'sms_open' || door === 'rcs_check')) {
         return '2nd-Gate Leak: Gate 1 stops phishing, but attackers drop to 2B and exploit SMS/RCS resets. Set 2B Step-Up to Silent SIM.';
       }
-      if (radar === 'off' && leaking.includes('sec')) {
+      if (radar === 'off' && leaking.includes('sim_swap')) {
         return 'SIM-Swap Gap: Carrier SIM Swap walks straight past Gate 2A. Turn on SIM Swap or Full Signals in 2A.';
       }
-      if (leaking.includes('spider') && !helpDesk) {
-        return 'Help-Desk Gap: Open KBA resets let social engineers bypass login. Flip Lost-Phone Desk to Mgr + 1h Pass in 2B.';
+      if (leaking.includes('helpdesk') && !helpDesk) {
+        return 'Help-Desk Gap: Easy security questions let social engineers bypass login. Flip Lost-Phone Desk to Mgr + 1h Pass in 2B.';
+      }
+      if (leaking.includes('session_hijack')) {
+        return 'Stolen Session Gap: Passkeys guard the login, but a stolen session skips it. Set 2B Step-Up to Silent SIM.';
       }
     } else {
       if (leaking.length === 1 && leaking[0] === 'fakeid' && !helpDesk) {
@@ -1298,11 +1357,17 @@ export class ArcadeFiltrationStage {
       if (leaking.includes('scamcall') && radar !== 'insights' && radar !== 'all') {
         return 'Live Call Scam Gap: Fake Bank Caller coaches real customers live. Set 2A Signals to Full Signals (Scam Signal).';
       }
-      if (radar === 'off' && leaking.includes('coinbase')) {
+      if (radar === 'off' && leaking.includes('esim_swap')) {
         return 'eSIM Gap: 5-Min eSIM Swap walks straight through Gate 2A. Turn on SIM Swap or Full Signals in 2A.';
+      }
+      if (leaking.includes('synthetic') && radar !== 'insights' && radar !== 'all') {
+        return 'Synthetic ID Gap: A fake person with a real SIM passes every login check. Set 2A Signals to Full Signals (KYC Match).';
       }
       if (leaking.includes('fakeid') && !helpDesk) {
         return 'Recovery Gap: Recycled numbers hijack SMS resets. Flip Lost-Phone Recovery to Carrier KYC + ID in 2B.';
+      }
+      if (leaking.includes('session_hijack')) {
+        return 'Stolen Session Gap: A stolen session skips signup and login. Set 2B Step-Up to Silent SIM so payouts get re-checked.';
       }
     }
 
@@ -1336,7 +1401,7 @@ export class ArcadeFiltrationStage {
         : Math.round((blockedScore / activeHackers.length) * 100);
     const defenseDetail =
       activeHackers.length === 0
-        ? 'All 5 threats are turned off. Turn at least 1 on to measure defense.'
+        ? 'Every attacker is turned off. Turn at least 1 on to measure defense.'
         : `${fullyBlocked} of ${activeHackers.length} active threats fully blocked (${blockedScore % 1 === 0 ? blockedScore : blockedScore.toFixed(1)} weighted score). Caveat: real-world results depend on carrier coverage and endpoint hygiene.`;
 
     // User friction (Workforce) or Signup Conversion (Consumer)
@@ -1547,7 +1612,14 @@ export class ArcadeFiltrationStage {
 
   addPop(x, y, text, color) {
     if (this.pops.length > 6) this.pops.shift();
-    this.pops.push({ x, y, text, color, life: 74 });
+    // Pops near Gate 1 sit beside the gate and hold still so they never cover the gate's own label
+    let rise = true;
+    if (y < 110 && Math.abs(x - 335) < 120) {
+      x = 335 + (this.compact ? 160 : 125);
+      y = Math.max(y, this.compact ? 96 : 90);
+      rise = false;
+    }
+    this.pops.push({ x, y, text, color, life: 74, rise });
   }
 
   addGoodTick(x, y, kind = 'check') {
@@ -1625,10 +1697,10 @@ export class ArcadeFiltrationStage {
       a.y += (a.targetY - a.y) * Math.min(1, 0.11 * dt);
 
       // 0. Early side-door duck into 2nd Gate (Help Desk Pretext / Recycled Phone ID)
-      if (!a.inStepUpLane && (a.id === 'spider' || a.id === 'fakeid') && a.x >= 165) {
+      if (!a.inStepUpLane && (a.id === 'helpdesk' || a.id === 'fakeid') && a.x >= 165) {
         a.passedFrontSim = true;
         a.passedGate1 = true;
-        this.routeToSecondGate(a, a.id === 'spider' ? 'Calls Help Desk' : 'Recycled #', PAL.amber);
+        this.routeToSecondGate(a, a.id === 'helpdesk' ? 'Calls Help Desk' : 'Recycled #', PAL.amber);
         continue;
       }
 
@@ -1636,11 +1708,11 @@ export class ArcadeFiltrationStage {
       if (!a.passedFrontSim && a.x >= 190 && !a.inStepUpLane) {
         a.passedFrontSim = true;
         if (radar === 'all') {
-          if (a.id === 'sec' || a.id === 'coinbase') {
+          if (a.id === 'sim_swap' || a.id === 'esim_swap') {
             this.zapActor(a, 'SIM Blocked', PAL.amber, 185, 120);
             continue;
-          } else if (a.id === 'dprk' || a.id === 'pumper' || a.id === 'scamcall' || a.id === 'retool') {
-            const msg = a.id === 'dprk' ? 'KYC Flagged' : a.id === 'pumper' ? 'Bot Cut' : 'Call Flagged';
+          } else if (a.id === 'fake_hire' || a.id === 'pumper' || a.id === 'scamcall' || a.id === 'voice_clone') {
+            const msg = a.id === 'fake_hire' ? 'KYC Flagged' : a.id === 'pumper' ? 'Bot Cut' : 'Call Flagged';
             this.zapActor(a, msg, PAL.amber, 185, 120);
             continue;
           } else if (!a.hostile) {
@@ -1685,8 +1757,20 @@ export class ArcadeFiltrationStage {
         }
 
         // Fake Remote Hire: issued valid SSO/Passkey -> enters 2nd Gate for enrollment/risk signals
-        if (a.id === 'dprk') {
+        if (a.id === 'fake_hire') {
           this.routeToSecondGate(a, shield === 'passkeys' ? 'Hired + Passkey' : 'Fake Hire', PAL.amber);
+          continue;
+        }
+
+        // Synthetic Identity: it really is their SIM, so the login check passes every time
+        if (a.id === 'synthetic') {
+          this.routeToSecondGate(a, 'Own SIM: Passes', PAL.amber);
+          continue;
+        }
+
+        // Stolen Session: walks straight past the login with a copied cookie, then tries a risky move
+        if (a.id === 'session_hijack') {
+          this.routeToSecondGate(a, 'Skips Login', PAL.red);
           continue;
         }
 
@@ -1697,7 +1781,7 @@ export class ArcadeFiltrationStage {
         }
 
         // SIM Swap / eSIM Swap: always targets recovery/step-up
-        if (a.id === 'sec' || a.id === 'coinbase') {
+        if (a.id === 'sim_swap' || a.id === 'esim_swap') {
           this.routeToSecondGate(a, shield === 'passkeys' ? 'Tries Reset' : 'To Step-Up', PAL.amber);
           continue;
         }
@@ -1735,7 +1819,7 @@ export class ArcadeFiltrationStage {
         }
 
         // AI Voice Clone (aligned 100% with getThreatEvaluation!)
-        if (a.id === 'retool') {
+        if (a.id === 'voice_clone') {
           if (shield === 'sms' || shield === 'rcs') {
             a.targetY = 118;
             this.addPop(a.x, a.y - 36, 'Read Code Aloud', PAL.red);
@@ -1760,16 +1844,20 @@ export class ArcadeFiltrationStage {
       // 2A. 2nd Gate Checkpoint A (x = 575): Carrier Signals Radar
       if (a.inStepUpLane && !a.passedStepSim && a.x >= 566) {
         a.passedStepSim = true;
-        if (radar !== 'off' && (a.id === 'sec' || a.id === 'coinbase')) {
-          this.zapActor(a, a.id === 'coinbase' ? 'eSIM Caught' : 'SIM Swap Caught', PAL.green, 575, 268);
+        if (radar !== 'off' && (a.id === 'sim_swap' || a.id === 'esim_swap')) {
+          this.zapActor(a, a.id === 'esim_swap' ? 'eSIM Caught' : 'SIM Swap Caught', PAL.green, 575, 268);
           continue;
         }
         if (fullSignals) {
-          if (a.id === 'dprk') {
-            this.zapActor(a, 'KYC / Loc Flag', PAL.green, 575, 268);
+          if (a.id === 'fake_hire' || a.id === 'synthetic') {
+            this.zapActor(a, a.id === 'synthetic' ? 'KYC Mismatch' : 'KYC / Loc Flag', PAL.green, 575, 268);
             continue;
           }
-          if (a.id === 'retool' || a.id === 'scamcall') {
+          if (a.id === 'session_hijack' && a.seq % 2 === 0 && door !== 'ts43_step') {
+            this.zapActor(a, 'Wrong Location', PAL.green, 575, 268);
+            continue;
+          }
+          if (a.id === 'voice_clone' || a.id === 'scamcall') {
             this.zapActor(a, 'Live Call Alert', PAL.green, 575, 268);
             continue;
           }
@@ -1804,15 +1892,25 @@ export class ArcadeFiltrationStage {
             this.zapActor(a, 'Hard Blocked', PAL.cyan, 740, a.y);
             continue;
           }
-          if (a.id === 'sec' || a.id === 'coinbase') {
+          if (a.id === 'sim_swap' || a.id === 'esim_swap') {
             this.addPop(a.x, a.y - 36, 'No SIM Check', PAL.red);
-          } else if (a.id === 'dprk') {
-            this.addPop(a.x, a.y - 36, 'Need Full Signals', PAL.red);
+          } else if (a.id === 'fake_hire' || a.id === 'synthetic') {
+            this.addPop(a.x, a.y - 36, a.id === 'synthetic' ? 'Opens Account' : 'Need Full Signals', PAL.red);
+          } else if (a.id === 'session_hijack') {
+            if (door === 'ts43_step') {
+              this.zapActor(a, 'SIM Re-Check', PAL.green, 740, a.y);
+              continue;
+            } else if (door === 'rcs_check' && a.seq % 2 === 0) {
+              this.zapActor(a, 'Code to Real Phone', PAL.green, 740, a.y);
+              continue;
+            } else {
+              this.addPop(a.x, a.y - 36, door === 'rcs_check' ? 'Talked Out Code' : 'No Re-Check', PAL.red);
+            }
           } else if (a.id === 'scamcall') {
             this.addPop(a.x, a.y - 36, 'Need Scam Signal', PAL.red);
           } else if (a.id === 'pumper') {
             this.addPop(a.x, a.y - 36, 'OTP Pumped', PAL.red);
-          } else if (a.id === 'spider') {
+          } else if (a.id === 'helpdesk') {
             if (helpDesk) {
               this.zapActor(a, 'Mgr Pass Stop', PAL.green, 740, a.y);
               continue;
@@ -1836,7 +1934,7 @@ export class ArcadeFiltrationStage {
             } else {
               this.addPop(a.x, a.y - 36, 'Reset Bypassed', PAL.red);
             }
-          } else if (a.id === 'retool') {
+          } else if (a.id === 'voice_clone') {
             if (door === 'ts43_step') {
               this.zapActor(a, 'Silent SIM Stop', PAL.green, 740, a.y);
               continue;
@@ -1872,23 +1970,34 @@ export class ArcadeFiltrationStage {
     this.actors = this.actors.filter((a) => a.life > 0 && a.x > -20);
   }
 
-  drawPillText(text, x, y, fg, bg = 'rgba(5, 11, 16, 0.96)', borderCol = null, font = '700 17px "JetBrains Mono", monospace') {
+  // Phones render the 1080px board at about 1/3 scale, so labels grow in compact mode to stay readable.
+  fs(px) {
+    return Math.round(px * (this.compact ? 1.5 : 1) * 10) / 10;
+  }
+
+  monoFont(px) {
+    return `700 ${this.fs(px)}px "JetBrains Mono", monospace`;
+  }
+
+  drawPillText(text, x, y, fg, bg = 'rgba(5, 11, 16, 0.96)', borderCol = null, font = null) {
     const ctx = this.ctx;
     ctx.save();
-    ctx.font = font;
+    ctx.font = font || this.monoFont(17);
     ctx.textAlign = 'center';
+    const h = this.compact ? 38 : 28;
     const w = Math.ceil(ctx.measureText(text).width) + 22;
-    const rx = Math.round(x - w / 2);
-    const ry = Math.round(y - 19);
+    const rx = Math.round(Math.max(24, Math.min(this.w - 24 - w, x - w / 2)));
+    const ry = Math.round(y - h * 0.68);
+    const tx = rx + w / 2;
     ctx.fillStyle = bg;
-    ctx.fillRect(rx, ry, w, 28);
+    ctx.fillRect(rx, ry, w, h);
     if (borderCol) {
       ctx.strokeStyle = borderCol;
       ctx.lineWidth = 2;
-      ctx.strokeRect(rx, ry, w, 28);
+      ctx.strokeRect(rx, ry, w, h);
     }
     ctx.fillStyle = fg;
-    ctx.fillText(text, x, y + 1);
+    ctx.fillText(text, tx, ry + h * 0.72);
     ctx.restore();
   }
 
@@ -1981,7 +2090,7 @@ export class ArcadeFiltrationStage {
 
     // High-contrast accessible lane cues (WCAG AA compliant on #0b1019, clear of actor nameplates)
     ctx.save();
-    ctx.font = '700 13.5px "JetBrains Mono", monospace';
+    ctx.font = this.monoFont(13.5);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#94a8c2';
     ctx.fillText('1ST GATE', 42, 42);
@@ -1993,7 +2102,7 @@ export class ArcadeFiltrationStage {
 
     if (this.getActiveHackerIds().length === 0) {
       this.drawPillText(
-        'ALL ATTACKERS OFF (Open Threats to turn ON)',
+        this.compact ? 'ALL ATTACKERS OFF' : 'ALL ATTACKERS OFF (Open Threats to turn ON)',
         540,
         120,
         PAL.amber,
@@ -2033,7 +2142,7 @@ export class ArcadeFiltrationStage {
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(cx - Math.cos(sweep) * 5, cy - Math.sin(sweep) * 5, 3.8, 0, Math.PI * 2); ctx.fill();
 
-    this.drawCrispLabel(label, cx, labelY, col, '700 19px "JetBrains Mono", monospace');
+    this.drawCrispLabel(label, cx, labelY, col, this.monoFont(19));
     ctx.restore();
   }
 
@@ -2053,7 +2162,7 @@ export class ArcadeFiltrationStage {
         ctx.lineWidth = 4;
         ctx.setLineDash([7, 7]);
         ctx.beginPath(); ctx.moveTo(gx, y1); ctx.lineTo(gx, y2); ctx.stroke();
-        this.drawCrispLabel('???', gx, ly, PAL.purple, '700 20px "JetBrains Mono", monospace');
+        this.drawCrispLabel('???', gx, ly, PAL.purple, this.monoFont(20));
         ctx.restore();
       });
       return;
@@ -2063,8 +2172,8 @@ export class ArcadeFiltrationStage {
 
     if (this.mode === 'defend' && this.focusSlot) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.52)';
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.08)';
+      ctx.strokeStyle = 'rgba(235, 106, 56, 0.75)';
+      ctx.fillStyle = 'rgba(235, 106, 56, 0.08)';
       ctx.lineWidth = 2.4;
       ctx.setLineDash([6, 4]);
       if (this.focusSlot === 'shield') {
@@ -2103,12 +2212,12 @@ export class ArcadeFiltrationStage {
     });
     ctx.restore();
 
-    this.drawCrispLabel(name, 335, 55, col, '700 19.5px "JetBrains Mono", monospace');
+    this.drawCrispLabel(name, 335, 55, col, this.monoFont(19.5));
 
     // 2A: Carrier Signals Radar
     if (radar === 'all') {
-      this.drawRadarDish(180, 120, 100, PAL.amber, sweep, 'ALL LOGINS ($$$)', 55, true);
-      this.drawCrispLabel('SIGNALS AT 1ST GATE', 542, 209, '#cbd5e1', '700 17.5px "JetBrains Mono", monospace');
+      this.drawRadarDish(180, 120, 100, PAL.amber, sweep, this.compact ? 'ALL ($$$)' : 'ALL LOGINS ($$$)', this.compact ? 92 : 55, true);
+      this.drawCrispLabel(this.compact ? 'AT GATE 1' : 'SIGNALS AT 1ST GATE', this.compact ? 520 : 542, 209, '#cbd5e1', this.monoFont(17.5));
     } else if (radar === 'insights') {
       this.drawRadarDish(575, 266, 114, PAL.green, sweep, 'FULL SIGNALS', 209, true);
     } else if (radar === 'risk') {
@@ -2117,7 +2226,7 @@ export class ArcadeFiltrationStage {
       ctx.fillStyle = '#15232d';
       ctx.beginPath(); ctx.arc(575, 266, 12, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.2; ctx.stroke();
-      this.drawCrispLabel('SIGNALS: OFF', 550, 209, PAL.red, '700 19px "JetBrains Mono", monospace');
+      this.drawCrispLabel('SIGNALS: OFF', 550, 209, PAL.red, this.monoFont(19));
     }
 
     // 2B: API Step-Up + Recovery Policy (x = 740)
@@ -2155,7 +2264,7 @@ export class ArcadeFiltrationStage {
     }
     ctx.restore();
 
-    this.drawCrispLabel(dName, 760, 209, dCol, '700 19px "JetBrains Mono", monospace');
+    this.drawCrispLabel(dName, 760, 209, dCol, this.monoFont(19));
   }
 
   drawVault(dt = 1) {
@@ -2199,7 +2308,7 @@ export class ArcadeFiltrationStage {
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(cx, cy - 8, 5, 0, Math.PI * 2); ctx.fill();
 
-    this.drawCrispLabel('VAULT', cx, cy + 40, PAL.white, '700 19px "JetBrains Mono", monospace');
+    this.drawCrispLabel('VAULT', cx, cy + 40, PAL.white, this.monoFont(19));
 
     if (this.vaultBanner && this.vaultBanner.life > 0) {
       this.drawPillText(
@@ -2209,7 +2318,7 @@ export class ArcadeFiltrationStage {
         this.vaultBanner.color,
         'rgba(5, 11, 16, 0.96)',
         this.vaultBanner.color,
-        '700 14px "JetBrains Mono", monospace'
+        this.monoFont(14)
       );
       this.vaultBanner.life -= dt;
     }
@@ -2228,8 +2337,9 @@ export class ArcadeFiltrationStage {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a.life));
 
+      const spriteScale = this.compact ? 1.42 : 1.18;
       ctx.translate(x, y);
-      ctx.scale(1.18, 1.18);
+      ctx.scale(spriteScale, spriteScale);
       ctx.translate(-x, -y);
 
       if (a.state === 'zapped') {
@@ -2379,7 +2489,7 @@ export class ArcadeFiltrationStage {
       ctx.fillRect(x - 8 + step, y + 9, 6, 8);
       ctx.fillRect(x + 2 - step, y + 9, 6, 8);
 
-      if (a.id === 'sec') {
+      if (a.id === 'sim_swap') {
         ctx.fillStyle = '#36131c';
         ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
         ctx.fillStyle = PAL.red;
@@ -2406,7 +2516,7 @@ export class ArcadeFiltrationStage {
         ctx.fillStyle = PAL.amber;
         ctx.fillRect(x - 3, y - 17 + bob, 3, 3);
         ctx.fillRect(x + 4, y - 17 + bob, 3, 3);
-      } else if (a.id === 'spider') {
+      } else if (a.id === 'helpdesk') {
         ctx.fillStyle = '#7c211b';
         ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
         ctx.fillStyle = '#1b0b0d';
@@ -2430,7 +2540,7 @@ export class ArcadeFiltrationStage {
         ctx.beginPath(); ctx.arc(x, y - 16 + bob, 10.2, Math.PI, Math.PI * 1.9); ctx.stroke();
         ctx.fillStyle = PAL.amber;
         ctx.fillRect(x + 4, y - 11.5 + bob, 8, 2.5);
-      } else if (a.id === 'dprk') {
+      } else if (a.id === 'fake_hire') {
         ctx.fillStyle = '#1b2b3b';
         ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
         ctx.fillStyle = PAL.red;
@@ -2447,7 +2557,7 @@ export class ArcadeFiltrationStage {
         ctx.strokeStyle = PAL.cyan;
         ctx.lineWidth = 1.6;
         ctx.strokeRect(x + 10, y - 9 + bob, 12, 10);
-      } else if (a.id === 'retool') {
+      } else if (a.id === 'voice_clone') {
         ctx.fillStyle = '#4f1329';
         ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
         ctx.fillStyle = '#203344';
@@ -2492,6 +2602,48 @@ export class ArcadeFiltrationStage {
         ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.arc(x + 14, y - 14 + bob, 5, -0.8, 0.8); ctx.stroke();
         ctx.beginPath(); ctx.arc(x + 14, y - 14 + bob, 9, -0.8, 0.8); ctx.stroke();
+      } else if (a.id === 'session_hijack') {
+        // Hooded figure holding a stolen cookie
+        ctx.fillStyle = '#1f2d12';
+        ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
+        ctx.fillStyle = '#2b3d18';
+        ctx.beginPath(); ctx.arc(x, y - 14.5 + bob, 10.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0b1208';
+        ctx.beginPath(); ctx.arc(x + 1, y - 13.8 + bob, 6.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a3e635';
+        ctx.fillRect(x - 3, y - 16 + bob, 9, 3);
+        ctx.fillStyle = '#b7793a';
+        ctx.beginPath(); ctx.arc(x + 16, y - 4 + bob, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3b2210';
+        ctx.fillRect(x + 13, y - 7 + bob, 2.2, 2.2);
+        ctx.fillRect(x + 17.5, y - 5 + bob, 2.2, 2.2);
+        ctx.fillRect(x + 14.5, y - 2 + bob, 2.2, 2.2);
+      } else if (a.id === 'synthetic') {
+        // Stitched-together face holding a fake ID
+        ctx.fillStyle = '#3a1630';
+        ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath(); ctx.arc(x, y - 14.5 + bob, 9.2, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(x, y - 14.5 + bob, 9.2, -Math.PI / 2, Math.PI / 2); ctx.fill();
+        ctx.strokeStyle = PAL.white;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(x, y - 23.5 + bob); ctx.lineTo(x, y - 5.5 + bob); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - 2, y - 20 + bob); ctx.lineTo(x + 2, y - 20 + bob);
+        ctx.moveTo(x - 2, y - 15 + bob); ctx.lineTo(x + 2, y - 15 + bob);
+        ctx.moveTo(x - 2, y - 10 + bob); ctx.lineTo(x + 2, y - 10 + bob);
+        ctx.stroke();
+        ctx.fillStyle = '#0a121d';
+        ctx.fillRect(x - 5, y - 16.5 + bob, 3, 2.5);
+        ctx.fillRect(x + 2.5, y - 16.5 + bob, 3, 2.5);
+        ctx.fillStyle = PAL.white;
+        ctx.fillRect(x + 10, y - 10 + bob, 13, 9);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(x + 11.5, y - 8.5 + bob, 4, 5);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(x + 16.5, y - 8 + bob, 5, 1.6);
+        ctx.fillRect(x + 16.5, y - 5 + bob, 4, 1.6);
       } else if (a.id === 'fakeid') {
         ctx.fillStyle = '#1b3145';
         ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
@@ -2524,7 +2676,26 @@ export class ArcadeFiltrationStage {
         ctx.fillRect(x + 17, y - 4 + bob, 3, 3);
       }
 
-      // High-contrast 18px 2-line attacker nameplate
+      // High-contrast attacker nameplate: 2 lines on desktop, 1 big line on phones
+      if (this.compact) {
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, a.life));
+        ctx.font = this.monoFont(18);
+        ctx.textAlign = 'center';
+        const label = a.meta.shortMobile || a.meta.line1;
+        const lw = ctx.measureText(label).width + 20;
+        const lx = Math.round(Math.max(24, Math.min(this.w - 24 - lw, x - lw / 2)));
+        ctx.fillStyle = 'rgba(4, 9, 15, 0.97)';
+        ctx.fillRect(lx, y + 22, Math.round(lw), 36);
+        ctx.strokeStyle = 'rgba(255, 82, 112, 0.92)';
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(lx, y + 22, Math.round(lw), 36);
+        ctx.fillStyle = '#ffe4e8';
+        ctx.fillText(label, lx + lw / 2, y + 49);
+        ctx.restore();
+        continue;
+      }
       ctx.font = '700 18px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       const w1 = ctx.measureText(a.meta.line1).width;
@@ -2614,18 +2785,20 @@ export class ArcadeFiltrationStage {
       ctx.globalAlpha = Math.min(1, p.life / 20);
       this.drawPillText(p.text, p.x, p.y, p.color, 'rgba(4, 10, 15, 0.96)', p.color);
       ctx.restore();
-      if (!this.reducedMotion) p.y -= 0.22 * dt;
+      if (!this.reducedMotion && p.rise !== false) p.y -= 0.22 * dt;
       p.life -= dt;
     }
 
     if (!this.running) {
+      const pw = this.compact ? 300 : 210;
+      const ph = this.compact ? 80 : 56;
       ctx.fillStyle = 'rgba(6, 14, 20, 0.9)';
-      ctx.fillRect(435, 148, 210, 56);
-      ctx.strokeStyle = PAL.amber; ctx.lineWidth = 2.5; ctx.strokeRect(435, 148, 210, 56);
+      ctx.fillRect(540 - pw / 2, 176 - ph / 2, pw, ph);
+      ctx.strokeStyle = PAL.amber; ctx.lineWidth = 2.5; ctx.strokeRect(540 - pw / 2, 176 - ph / 2, pw, ph);
       ctx.fillStyle = PAL.amber;
-      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.font = this.monoFont(20);
       ctx.textAlign = 'center';
-      ctx.fillText('PAUSED', 540, 183);
+      ctx.fillText('PAUSED', 540, 176 + this.fs(7));
     }
   }
 
@@ -2634,6 +2807,8 @@ export class ArcadeFiltrationStage {
   }
 
   drawFrame(dt) {
+    const cssW = this.canvas.clientWidth || 0;
+    this.compact = cssW > 0 && cssW < 640;
     if (dt > 0) this.step(dt);
     const ctx = this.ctx;
     ctx.save();
@@ -2688,19 +2863,19 @@ export function renderGoodUserSvg(wifi = false) {
 }
 
 export function renderMiniCharacterSvg(charId) {
-  if (charId === 'sec') {
+  if (charId === 'sim_swap') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#1e0c12"/><circle cx="15" cy="14" r="7.5" fill="#141926"/><rect x="9.5" y="11.5" width="11.5" height="4.2" fill="#fb7185"/><rect x="11.5" y="12.5" width="2.4" height="2.2" fill="#f5fcff"/><rect x="16.5" y="12.5" width="2.4" height="2.2" fill="#f5fcff"/><rect x="7" y="22" width="16" height="12" fill="#36131c"/><rect x="7" y="22" width="16" height="3.5" fill="#fb7185"/><rect x="24" y="13" width="9" height="12" fill="#ffd257"/><rect x="26" y="17" width="5" height="5" fill="#5c3c00"/></svg>`;
   }
   if (charId === 'sms_phish' || charId === 'smisher') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#1b0d26"/><circle cx="18" cy="14" r="9" fill="#b44cff"/><rect x="10" y="21" width="16" height="13" fill="#40185c"/><rect x="13" y="12" width="3.5" height="3.5" fill="#ffd257"/><rect x="20" y="12" width="3.5" height="3.5" fill="#ffd257"/></svg>`;
   }
-  if (charId === 'spider' || charId === 'mgm') {
+  if (charId === 'helpdesk') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#21100c"/><circle cx="18" cy="14" r="8" fill="#8f241c"/><circle cx="18" cy="14.2" r="5.6" fill="#130c12"/><rect x="14.5" y="12.2" width="2.4" height="2" fill="#ffd257"/><rect x="19.2" y="12.2" width="2.4" height="2" fill="#ffd257"/><path d="M9 14a9 9 0 0 1 18 0" fill="none" stroke="#ffd257" stroke-width="2.4"/><rect x="20" y="16.5" width="8" height="2.4" fill="#ffd257"/><rect x="9" y="22" width="18" height="12" fill="#7c211b"/><circle cx="18" cy="27.5" r="3" fill="#1b0b0d"/></svg>`;
   }
-  if (charId === 'dprk') {
+  if (charId === 'fake_hire') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#0d1924"/><circle cx="15" cy="14" r="7.6" fill="#101824" stroke="#334e6b" stroke-width="1.4"/><rect x="10.5" y="12" width="10" height="3.4" fill="#38bdf8"/><rect x="7" y="22" width="16" height="12" fill="#1b2b3b"/><rect x="7" y="22" width="16" height="3" fill="#fb7185"/><rect x="23" y="16" width="10" height="10" fill="#0d1b26" stroke="#38bdf8" stroke-width="1.6"/></svg>`;
   }
-  if (charId === 'retool') {
+  if (charId === 'voice_clone') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#210a16"/><rect x="9" y="7" width="18" height="14" fill="#203344" stroke="#ff427b" stroke-width="2"/><rect x="13" y="13" width="10" height="3.5" fill="#4be0ff"/><rect x="9" y="22" width="18" height="12" fill="#4f1329"/></svg>`;
   }
   if (charId === 'pumper') {
@@ -2708,6 +2883,12 @@ export function renderMiniCharacterSvg(charId) {
   }
   if (charId === 'scamcall') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#220b14"/><circle cx="15" cy="14" r="7.6" fill="#2c0b18" stroke="#fb7185" stroke-width="1.4"/><rect x="12" y="12.4" width="2.4" height="2.2" fill="#fbbf24"/><rect x="16.5" y="12.4" width="2.4" height="2.2" fill="#fbbf24"/><rect x="7" y="22" width="16" height="12" fill="#5c1428"/><rect x="22" y="10" width="4.5" height="12" rx="1.5" fill="#fb7185"/><path d="M28 12a6 6 0 0 1 0 8M31 9.5a9.5 9.5 0 0 1 0 13" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  }
+  if (charId === 'session_hijack') {
+    return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#121a0a"/><circle cx="15" cy="14" r="8" fill="#2b3d18"/><circle cx="15.6" cy="14.6" r="5.4" fill="#0b1208"/><rect x="12.5" y="12.6" width="7" height="2.6" fill="#a3e635"/><rect x="7" y="22" width="16" height="12" fill="#1f2d12"/><circle cx="27" cy="22" r="5.6" fill="#b7793a"/><rect x="24.6" y="19.6" width="2" height="2" fill="#3b2210"/><rect x="28.2" y="21.4" width="2" height="2" fill="#3b2210"/><rect x="25.6" y="24" width="2" height="2" fill="#3b2210"/></svg>`;
+  }
+  if (charId === 'synthetic') {
+    return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#1c0b18"/><path d="M15 6.6a7.4 7.4 0 0 0 0 14.8z" fill="#f472b6"/><path d="M15 6.6a7.4 7.4 0 0 1 0 14.8z" fill="#38bdf8"/><path d="M15 6.6v14.8M13.4 9.6h3.2M13.4 14h3.2M13.4 18.4h3.2" stroke="#f8fafc" stroke-width="1.1"/><rect x="11" y="12.4" width="2.4" height="2.2" fill="#0a121d"/><rect x="16.8" y="12.4" width="2.4" height="2.2" fill="#0a121d"/><rect x="7" y="22" width="16" height="12" fill="#3a1630"/><rect x="22.5" y="15" width="11" height="8" fill="#f1f5f9"/><rect x="23.8" y="16.4" width="3.4" height="4.4" fill="#f472b6"/><rect x="28" y="17" width="4.2" height="1.3" fill="#64748b"/><rect x="28" y="19.4" width="3.4" height="1.3" fill="#64748b"/></svg>`;
   }
   if (charId === 'fakeid') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#0d1c28"/><circle cx="15" cy="14" r="7.4" fill="#27384d"/><path d="M15 6.6a7.4 7.4 0 0 1 0 14.8z" fill="#38bdf8"/><rect x="11.2" y="12.5" width="2.6" height="2.2" fill="#0a121d"/><rect x="16.4" y="12.5" width="2.6" height="2.2" fill="#0a121d"/><rect x="7" y="22" width="16" height="12" fill="#1b3145"/><rect x="23" y="15" width="10" height="8" fill="#f1f5f9"/><rect x="24.5" y="16.5" width="3.5" height="3.5" fill="#fb7185"/></svg>`;

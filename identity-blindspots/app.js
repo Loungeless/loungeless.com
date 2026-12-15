@@ -5,7 +5,8 @@ import {
   TRACK_CONFIGS,
   renderGoodUserSvg,
   renderMiniCharacterSvg
-} from './game-world.js?v=31';
+} from './game-world.js?v=32';
+import { AttackStoryboard, EXPLAINERS } from './explainers.js?v=32';
 
 const dom = {
   mainWrap: document.getElementById('top'),
@@ -78,7 +79,32 @@ const dom = {
   legendApiGrid: document.getElementById('legend-api-grid'),
   btnMusic: document.getElementById('btn-music'),
   btnSfx: document.getElementById('btn-sfx'),
-  announcer: document.getElementById('live-announcer')
+  announcer: document.getElementById('live-announcer'),
+  previewArt: document.getElementById('preview-art'),
+  previewHeading: document.getElementById('preview-heading'),
+  previewBoard: document.getElementById('preview-board'),
+  previewLesson: document.getElementById('preview-lesson'),
+  btnPreviewNext: document.getElementById('btn-preview-next'),
+  coach: document.getElementById('coach'),
+  coachStep: document.getElementById('coach-step'),
+  coachText: document.getElementById('coach-text'),
+  btnCoachNext: document.getElementById('btn-coach-next'),
+  btnCoachSkip: document.getElementById('btn-coach-skip'),
+  btnReplayTour: document.getElementById('btn-replay-tour'),
+  btnMatrixAll: document.getElementById('btn-matrix-all'),
+  exModal: document.getElementById('explainer-modal'),
+  exArt: document.getElementById('explainer-art'),
+  exTag: document.getElementById('explainer-tag'),
+  exTitle: document.getElementById('explainer-title'),
+  exLesson: document.getElementById('explainer-lesson'),
+  exBoard: document.getElementById('explainer-board'),
+  exFix: document.getElementById('explainer-fix'),
+  exFixText: document.getElementById('explainer-fix-text'),
+  exWhere: document.getElementById('explainer-where'),
+  btnExClose: document.getElementById('btn-close-explainer'),
+  btnExPlay: document.getElementById('btn-explainer-play'),
+  btnExSolo: document.getElementById('btn-explainer-solo'),
+  btnExNext: document.getElementById('btn-explainer-next')
 };
 
 function detectInitialParams() {
@@ -112,6 +138,9 @@ let musicOn = false;
 let sfxOn = true;
 let lastState = null;
 let lastModalOpener = null;
+// First-run coach state (declared early because syncUI reads it during stage construction)
+let coachIdx = -1;
+let coachStackSig = '';
 
 function getCfg() {
   return TRACK_CONFIGS[currentTrack] || TRACK_CONFIGS.workforce;
@@ -146,7 +175,11 @@ function titleCaseVerdict(v) {
 }
 
 function trackShortName(cfg) {
-  return cfg.id === 'consumer' ? 'Consumer' : 'Workforce';
+  return cfg.id === 'consumer' ? 'Customers' : 'Employees';
+}
+
+function hackerCount() {
+  return getCfg().hackers.length;
 }
 
 function syncTitleButtons() {
@@ -260,9 +293,9 @@ function buildTrackStaticContent() {
           <button
             type="button"
             class="matrix-item"
-            role="listitem"
             data-matrix-hacker="${h.id}"
             data-status="breaching"
+            aria-haspopup="dialog"
           >
             <span class="matrix-art">${renderMiniCharacterSvg(h.id)}</span>
             <span class="matrix-info">
@@ -270,6 +303,7 @@ function buildTrackStaticContent() {
               <span class="matrix-reason"></span>
             </span>
             <span class="matrix-pill" aria-hidden="true"></span>
+            <span class="matrix-how" aria-hidden="true">How it works ›</span>
           </button>
         `
       )
@@ -321,12 +355,6 @@ function buildTrackStaticContent() {
                   <span class="breach-meta">${h.year} · ${h.attackTag}</span>
                 </div>
               </div>
-              <button
-                type="button"
-                class="solo-btn"
-                data-solo-hacker="${h.id}"
-                aria-label="Test ${h.line1} ${h.line2} solo in the game"
-              >Test solo ↑</button>
             </div>
             <p class="breach-story"><strong>How it works:</strong> ${h.story}</p>
             <p class="breach-precedent">${h.precedent}</p>
@@ -336,6 +364,15 @@ function buildTrackStaticContent() {
                 <div class="defense-pills">${pills}</div>
               </div>
               <p class="breach-counter">${h.counter}</p>
+            </div>
+            <div class="breach-actions">
+              <button type="button" class="watch-btn" data-watch-hacker="${h.id}" aria-haspopup="dialog">Watch how it works</button>
+              <button
+                type="button"
+                class="solo-btn"
+                data-solo-hacker="${h.id}"
+                aria-label="Test ${h.line1} ${h.line2} alone on the game board"
+              >Test it alone ↑</button>
             </div>
           </article>
         `;
@@ -374,7 +411,7 @@ function buildThreatsContainerMarkup(cfg) {
         <span class="good-key">${renderGoodUserSvg(true)}<span>Wi-Fi User</span></span>
       </div>
       <div class="threats-foot-right">
-        <button type="button" class="all-on-link" data-all-hackers="1" hidden>Turn all 5 on</button>
+        <button type="button" class="all-on-link" data-all-hackers="1" hidden>Turn all ${cfg.hackers.length} on</button>
         <span class="threats-hint">Tap any threat to toggle on or off</span>
       </div>
     </div>
@@ -468,7 +505,7 @@ function renderDefendDeck(state) {
     shield: { val: shieldMeta.short, tone: shieldMeta.tone },
     radar: { val: radarMeta.short, tone: radarMeta.tone },
     door: { val: doorMeta.short, tone: doorMeta.tone },
-    threats: { val: `${activeCount}/5`, tone: activeCount === 0 ? 'warn' : 'neutral' }
+    threats: { val: `${activeCount}/${cfg.hackers.length}`, tone: activeCount === 0 ? 'warn' : 'neutral' }
   };
 
   dom.gateTabs.querySelectorAll('.gate-tab').forEach((tabEl) => {
@@ -581,6 +618,11 @@ function renderDefendDeck(state) {
 function syncThreatMatrix(state) {
   if (!dom.threatMatrix) return;
   const cfg = getCfg();
+  if (dom.btnMatrixAll) {
+    const anyOff = cfg.hackers.some((h) => !state.enabledHackers[h.id]);
+    dom.btnMatrixAll.hidden = !anyOff;
+    dom.btnMatrixAll.textContent = `Turn all ${cfg.hackers.length} back on`;
+  }
   const isMysteryHidden = state.mode === 'attack' && state.attackTarget === 'mystery' && !state.mysteryRevealed;
 
   dom.threatMatrix.querySelectorAll('.matrix-item').forEach((btn) => {
@@ -593,7 +635,7 @@ function syncThreatMatrix(state) {
 
     let statusKey = 'off';
     let pillText = 'Off';
-    let reasonText = 'Turned off (tap to test solo)';
+    let reasonText = 'Turned off for now';
 
     if (isOn) {
       if (isMysteryHidden) {
@@ -619,7 +661,7 @@ function syncThreatMatrix(state) {
     if (reasonEl) reasonEl.textContent = reasonText;
     if (pillEl) pillEl.textContent = pillText;
     if (h) {
-      btn.setAttribute('aria-label', `${h.line1} ${h.line2}: ${pillText}. ${reasonText}. Tap to test solo.`);
+      btn.setAttribute('aria-label', `${h.line1} ${h.line2}: ${pillText}. ${reasonText}. Opens how this hack works.`);
     }
   });
 }
@@ -677,6 +719,7 @@ function syncUI(state) {
   lastState = state;
   const cfg = getCfg();
   const isAttack = state.mode === 'attack';
+  if (coachIdx >= 0) coachWatchState(state);
 
   // Quick switchers in header
   if (dom.labelQuickTrack) dom.labelQuickTrack.textContent = trackShortName(cfg);
@@ -812,7 +855,9 @@ function enterGame(role = selectedRole, resetStack = false, moveFocus = true) {
   if (moveFocus && dom.playHeading) {
     dom.playHeading.focus();
   }
-  announce(`Started ${trackShortName(getCfg())} in ${selectedRole} mode.`);
+  if (previewBoard) previewBoard.pause();
+  maybeStartCoach();
+  announce(`Started ${trackShortName(getCfg())} accounts in ${selectedRole} mode.`);
 }
 
 function openTitleMenu() {
@@ -822,6 +867,8 @@ function openTitleMenu() {
   dom.playScreen.hidden = true;
   dom.titleScreen.hidden = false;
   syncTitleButtons();
+  hideCoach(false);
+  loadPreview(previewId);
   if (dom.titleHeading) dom.titleHeading.focus();
   announce('Returned to start menu.');
 }
@@ -845,6 +892,9 @@ function switchTrackChoice(trackId) {
   stage.setTrack(next);
   if (!inGame) stage.setRunning(false);
   syncTitleButtons();
+  previewId = featuredFor(next);
+  if (!inGame) loadPreview(previewId);
+  if (inGame && coachIdx === 1) renderCoach();
   try {
     const url = new URL(window.location.href);
     if (next === 'consumer') url.searchParams.set('track', 'consumer');
@@ -854,7 +904,7 @@ function switchTrackChoice(trackId) {
   } catch {
     // ignore history API issues
   }
-  announce(`Switched to ${getCfg().fullTitle}.`);
+  announce(`Switched to ${trackShortName(getCfg()).toLowerCase()} accounts.`);
 }
 
 // Title Screen bindings
@@ -881,6 +931,7 @@ dom.btnQuickTrack.addEventListener('click', () => {
 
 dom.btnQuickRole.addEventListener('click', () => {
   selectedRole = selectedRole === 'defend' ? 'attack' : 'defend';
+  if (selectedRole === 'attack') hideCoach(false);
   openMetricKey = null;
   stage.setMode(selectedRole);
   stage.setFocusSlot(selectedRole === 'defend' && activeTab !== 'threats' ? activeTab : null);
@@ -972,21 +1023,19 @@ if (dom.presetBar) {
   });
 }
 
-// Live Threat Matrix click: solo that threat (or turn all 5 back on if already soloed)
+// Attackers list click: open the animated "how this hack works" explainer
 if (dom.threatMatrix) {
   dom.threatMatrix.addEventListener('click', (evt) => {
     const btn = evt.target.closest('[data-matrix-hacker]');
-    if (!btn || !lastState) return;
-    const id = btn.dataset.matrixHacker;
-    const activeIds = Object.keys(lastState.enabledHackers).filter((k) => lastState.enabledHackers[k]);
-    if (activeIds.length === 1 && activeIds[0] === id) {
-      stage.setAllHackers(true);
-      announce('All 5 threats turned back on.');
-    } else {
-      stage.soloHacker(id);
-      const h = getCfg().hackers.find((x) => x.id === id);
-      if (h) announce(`Testing ${h.line1} ${h.line2} solo. Tap again to restore all 5.`);
-    }
+    if (!btn) return;
+    openExplainer(btn.dataset.matrixHacker);
+  });
+}
+
+if (dom.btnMatrixAll) {
+  dom.btnMatrixAll.addEventListener('click', () => {
+    stage.setAllHackers(true);
+    announce(`All ${hackerCount()} attackers turned back on.`);
   });
 }
 
@@ -1017,7 +1066,7 @@ dom.gateTabs.addEventListener('keydown', (evt) => {
 function handleThreatClick(evt) {
   if (evt.target.closest('[data-all-hackers]')) {
     stage.setAllHackers(true);
-    announce('All 5 attackers turned on.');
+    announce(`All ${hackerCount()} attackers turned on.`);
     return true;
   }
   const chip = evt.target.closest('.hacker-chip');
@@ -1106,19 +1155,14 @@ dom.btnReset.addEventListener('click', () => {
 // Below-the-fold Attack Playbook "Test solo" preserves selectedRole when entering game
 if (dom.legendBreachGrid) {
   dom.legendBreachGrid.addEventListener('click', (evt) => {
+    const watch = evt.target.closest('[data-watch-hacker]');
+    if (watch) {
+      openExplainer(watch.dataset.watchHacker);
+      return;
+    }
     const btn = evt.target.closest('[data-solo-hacker]');
     if (!btn) return;
-    const id = btn.dataset.soloHacker;
-    if (!inGame) {
-      enterGame(selectedRole, false, false);
-    }
-    stage.soloHacker(id);
-    const meta = getCfg().hackers.find((h) => h.id === id);
-    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    if (dom.playHeading) dom.playHeading.focus();
-    if (meta) {
-      announce(`Testing ${meta.line1} ${meta.line2} solo in ${selectedRole} mode.`);
-    }
+    soloOnBoard(btn.dataset.soloHacker);
   });
 }
 
@@ -1202,6 +1246,16 @@ dom.btnSfx.addEventListener('click', () => {
 window.addEventListener('keydown', (evt) => {
   if (evt.metaKey || evt.ctrlKey || evt.altKey) return;
 
+  if (!dom.exModal.hidden) {
+    if (evt.key === 'Escape') {
+      evt.preventDefault();
+      closeExplainer();
+    } else if (evt.key === 'Tab') {
+      trapTab(evt, dom.exModal);
+    }
+    return;
+  }
+
   if (!dom.modal.hidden) {
     if (evt.key === 'Escape') {
       evt.preventDefault();
@@ -1284,6 +1338,305 @@ window.addEventListener('keydown', (evt) => {
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function trapTab(evt, container) {
+  const focusables = Array.from(
+    container.querySelectorAll('button:not([hidden]):not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')
+  ).filter((el) => el.offsetParent !== null);
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (evt.shiftKey && document.activeElement === first) {
+    evt.preventDefault();
+    last.focus();
+  } else if (!evt.shiftKey && document.activeElement === last) {
+    evt.preventDefault();
+    first.focus();
+  }
+}
+
+function hackerMeta(id) {
+  return getCfg().hackers.find((h) => h.id === id) || null;
+}
+
+function soloOnBoard(id) {
+  if (!inGame) enterGame(selectedRole, false, false);
+  stage.soloHacker(id);
+  if (!stage.running) {
+    stage.setRunning(true);
+    syncPauseButton(true);
+  }
+  const meta = hackerMeta(id);
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  if (dom.playHeading) dom.playHeading.focus();
+  if (meta) {
+    announce(`Testing ${meta.line1} ${meta.line2} alone on the board. Use Turn all back on to bring the others back.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// "How this hack works" explainer dialog
+// ---------------------------------------------------------------------------
+let exId = null;
+let exOpener = null;
+let exResumeStage = false;
+
+const exBoard = new AttackStoryboard(dom.exBoard, {
+  onModeChange: (mode) => syncModeButtons(dom.exModal, '[data-ex-mode]', 'exMode', mode),
+  onRestart: () => syncExPlayButton()
+});
+
+function syncModeButtons(scope, selector, dataKey, mode) {
+  scope.querySelectorAll(selector).forEach((b) => {
+    const on = b.dataset[dataKey] === mode;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+
+function syncExPlayButton() {
+  if (!dom.btnExPlay) return;
+  const reduced = exBoard.reducedMotion;
+  dom.btnExPlay.hidden = reduced;
+  dom.btnExPlay.textContent = exBoard.playing ? 'Pause' : 'Play';
+  dom.btnExPlay.setAttribute('aria-pressed', String(!exBoard.playing));
+  dom.btnExPlay.setAttribute('aria-label', exBoard.playing ? 'Pause the animation' : 'Play the animation');
+}
+
+function fillExplainer(id) {
+  const meta = hackerMeta(id);
+  const ex = EXPLAINERS[id];
+  if (!meta || !ex) return false;
+  exId = id;
+  dom.exArt.innerHTML = renderMiniCharacterSvg(id);
+  dom.exTag.textContent = 'How this hack works';
+  dom.exTitle.textContent = `${meta.line1} ${meta.line2}`;
+  dom.exLesson.textContent = ex.lesson;
+  dom.exFix.textContent = ex.fix;
+  dom.exFixText.textContent = ex.fixText;
+  dom.exWhere.textContent = ex.where;
+  dom.btnExSolo.textContent = inGame ? 'Test it alone on the board' : 'Play it on the board';
+  exBoard.load(id, meta);
+  syncExPlayButton();
+  return true;
+}
+
+function openExplainer(id) {
+  if (!fillExplainer(id)) return;
+  if (dom.exModal.hidden) {
+    exOpener = document.activeElement;
+    exResumeStage = inGame && stage.running;
+    if (exResumeStage) {
+      stage.setRunning(false);
+      syncPauseButton(false);
+    }
+    if (previewBoard) previewBoard.pause();
+    dom.exModal.hidden = false;
+    setBackgroundInert(true);
+    dom.btnExClose.focus();
+  }
+  const meta = hackerMeta(id);
+  if (meta) announce(`How ${meta.line1} ${meta.line2} works. ${EXPLAINERS[id].lesson}`);
+  if (coachIdx === 2) finishCoach();
+}
+
+function closeExplainer(restoreFocus = true) {
+  exBoard.stop();
+  dom.exModal.hidden = true;
+  setBackgroundInert(false);
+  if (exResumeStage && inGame) {
+    stage.setRunning(true);
+    syncPauseButton(true);
+  }
+  exResumeStage = false;
+  if (!inGame && previewBoard) previewBoard.play();
+  if (restoreFocus && exOpener && typeof exOpener.focus === 'function' && document.contains(exOpener)) {
+    exOpener.focus();
+  }
+}
+
+dom.btnExClose.addEventListener('click', () => closeExplainer());
+dom.exModal.addEventListener('click', (evt) => {
+  if (evt.target === dom.exModal) closeExplainer();
+  const modeBtn = evt.target.closest('[data-ex-mode]');
+  if (modeBtn) {
+    exBoard.setMode(modeBtn.dataset.exMode, true);
+    exBoard.restart();
+    syncExPlayButton();
+  }
+});
+dom.btnExPlay.addEventListener('click', () => {
+  if (exBoard.playing) exBoard.pause();
+  else exBoard.play();
+  syncExPlayButton();
+});
+dom.btnExNext.addEventListener('click', () => {
+  const ids = getCfg().hackers.map((h) => h.id);
+  const next = ids[(ids.indexOf(exId) + 1) % ids.length];
+  fillExplainer(next);
+  const meta = hackerMeta(next);
+  if (meta) announce(`How ${meta.line1} ${meta.line2} works.`);
+});
+dom.btnExSolo.addEventListener('click', () => {
+  const id = exId;
+  exResumeStage = false;
+  closeExplainer(false);
+  soloOnBoard(id);
+});
+
+// ---------------------------------------------------------------------------
+// Intro preview: a live storyboard right on the start screen
+// ---------------------------------------------------------------------------
+function featuredFor(track) {
+  return track === 'consumer' ? 'esim_swap' : 'helpdesk';
+}
+
+let previewId = featuredFor(currentTrack);
+const previewBoard = dom.previewBoard
+  ? new AttackStoryboard(dom.previewBoard, {
+      onModeChange: (mode) => syncModeButtons(dom.titleScreen, '[data-preview-mode]', 'previewMode', mode)
+    })
+  : null;
+
+function loadPreview(id) {
+  if (!previewBoard) return;
+  const meta = hackerMeta(id) || getCfg().hackers[0];
+  previewId = meta.id;
+  dom.previewArt.innerHTML = renderMiniCharacterSvg(meta.id);
+  dom.previewHeading.textContent = `${meta.line1} ${meta.line2}`;
+  dom.previewLesson.textContent = EXPLAINERS[meta.id].lesson;
+  previewBoard.load(meta.id, meta);
+  if (inGame) previewBoard.pause();
+}
+
+if (previewBoard) {
+  dom.titleScreen.addEventListener('click', (evt) => {
+    const modeBtn = evt.target.closest('[data-preview-mode]');
+    if (!modeBtn) return;
+    previewBoard.setMode(modeBtn.dataset.previewMode, true);
+    previewBoard.restart();
+  });
+  dom.btnPreviewNext.addEventListener('click', () => {
+    const ids = getCfg().hackers.map((h) => h.id);
+    loadPreview(ids[(ids.indexOf(previewId) + 1) % ids.length]);
+    announce(`Now showing ${dom.previewHeading.textContent}.`);
+  });
+  loadPreview(previewId);
+}
+
+// ---------------------------------------------------------------------------
+// First-run coach: 3 short steps, shown once per browser session in Defend mode
+// ---------------------------------------------------------------------------
+const COACH_KEY = 'ib-coach-done-v32';
+
+function stackSig(st) {
+  return st ? `${st.shield}|${st.radar}|${st.door}|${st.helpDesk}` : '';
+}
+
+function coachSteps() {
+  const isConsumer = currentTrack === 'consumer';
+  return [
+    'Red name tags are attackers heading for the vault. Green check marks are real people who need to get in. Right now, most attackers are walking straight through.',
+    isConsumer
+      ? 'Tap a gate tab below and pick a stronger check. Try 1. Login, then Silent SIM, and watch Defense change.'
+      : 'Tap a gate tab below and pick a stronger check. Try 1. Login, then Passkey, and watch Defense change.',
+    'Nice. Now tap any attacker in the list under the board to watch how that hack works, step by step.'
+  ];
+}
+
+function coachSeen() {
+  try {
+    return window.sessionStorage.getItem(COACH_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markCoachSeen() {
+  try {
+    window.sessionStorage.setItem(COACH_KEY, '1');
+  } catch {
+    // storage blocked, the tour just shows again next time
+  }
+}
+
+function renderCoach() {
+  if (!dom.coach || coachIdx < 0) return;
+  const steps = coachSteps();
+  dom.coach.hidden = false;
+  dom.coachStep.textContent = `Quick tour · ${coachIdx + 1} of ${steps.length}`;
+  dom.coachText.textContent = steps[coachIdx];
+  dom.btnCoachNext.textContent = coachIdx === steps.length - 1 ? 'Done' : 'Next';
+}
+
+function startCoach() {
+  if (!dom.coach || selectedRole !== 'defend') return;
+  coachIdx = 0;
+  coachStackSig = stackSig(lastState && lastState.stack);
+  renderCoach();
+}
+
+function maybeStartCoach() {
+  if (selectedRole === 'defend' && !coachSeen()) startCoach();
+}
+
+function hideCoach(markSeen = true) {
+  coachIdx = -1;
+  if (dom.coach) dom.coach.hidden = true;
+  if (markSeen) markCoachSeen();
+}
+
+function finishCoach() {
+  hideCoach(true);
+  announce('Tour done. Get Defense to 100% while keeping Friction and API Cost low.');
+}
+
+function advanceCoach() {
+  if (coachIdx < 0) return;
+  if (coachIdx >= coachSteps().length - 1) {
+    finishCoach();
+    return;
+  }
+  coachIdx++;
+  coachStackSig = stackSig(lastState && lastState.stack);
+  renderCoach();
+}
+
+if (dom.coach) {
+  dom.btnCoachNext.addEventListener('click', advanceCoach);
+  dom.btnCoachSkip.addEventListener('click', () => {
+    hideCoach(true);
+    announce('Tour skipped. Tap the question mark anytime to replay it.');
+  });
+}
+
+if (dom.btnReplayTour) {
+  dom.btnReplayTour.addEventListener('click', () => {
+    closeModal();
+    if (!inGame) enterGame('defend', false, false);
+    else if (selectedRole !== 'defend') dom.btnQuickRole.click();
+    startCoach();
+    if (dom.coach) dom.coach.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    dom.btnCoachNext.focus();
+  });
+}
+
+// Advance step 2 automatically the moment the player changes any gate
+function coachWatchState(state) {
+  if (coachIdx === 0 && state.mode === 'defend') {
+    // keep the baseline fresh while the player is still reading step 1
+    coachStackSig = stackSig(state.stack);
+  } else if (coachIdx === 1 && state.mode === 'defend' && stackSig(state.stack) !== coachStackSig) {
+    advanceCoach();
+  }
+}
 
 if (init.skipIntro) {
   enterGame(selectedRole, false, false);
