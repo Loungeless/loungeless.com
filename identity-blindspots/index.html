@@ -3,180 +3,291 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Identity Blindspots | Interactive Auth &amp; Network API Simulator</title>
-  <meta name="description" content="Interactive 2D two-gate identity simulator with Workforce (Scattered Spider, DPRK remote hires, Twilio, Retool, SEC) and Consumer B2C (SMS pumping, Coinbase eSIM, APP scam calls, smishing, recycled numbers) tracks.">
+  <title>Identity Blindspots | Interactive Auth &amp; Security Game</title>
+  <meta name="description" content="Interactive identity security demo. Watch help-desk scams, SIM swaps, push bombing, phishing kits, stolen sessions, and synthetic identities hit a live login system, then test which checks stop them. 14 Workforce attacks and 14 B2C attacks.">
   <meta name="author" content="Harrison Greanias">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="theme-color" content="#070a12">
+  <meta name="theme-color" content="#0b0e13">
   <link rel="canonical" href="https://loungeless.com/identity-blindspots/">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta property="og:title" content="Identity Blindspots | Interactive Auth &amp; Network API Simulator">
-  <meta property="og:description" content="Test Passkeys, composite Carrier Signals (SIM Swap, Scam Signal, KYC Match, Age Verification, Location), Silent Auth, RCS, and recovery policies across Workforce IT and Consumer B2C attacks.">
+  <meta property="og:title" content="Identity Blindspots | Interactive Auth &amp; Security Game">
+  <meta property="og:description" content="See which real-world attacks slip past your front login and test which 2nd-gate signals and recovery rules stop them.">
   <meta property="og:url" content="https://loungeless.com/identity-blindspots/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Loungeless">
   <meta property="og:image" content="https://loungeless.com/assets/identity-blindspots-social.png">
-  <meta property="og:image:alt" content="Identity Blindspots: Interactive Auth and Network API Simulator on Loungeless">
+  <meta property="og:image:alt" content="Identity Blindspots interactive 2D identity security game on Loungeless">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@Loungeless">
   <meta name="twitter:creator" content="@Loungeless">
-  <meta name="twitter:title" content="Identity Blindspots | Interactive Auth &amp; Network API Simulator">
-  <meta name="twitter:description" content="Switch between Workforce IT (Scattered Spider, DPRK hires) and Consumer B2C (SMS pumping, eSIM, APP scam calls) to test Passkeys and Network APIs live.">
+  <meta name="twitter:title" content="Identity Blindspots | Interactive Auth &amp; Security Game">
+  <meta name="twitter:description" content="Watch real attack patterns hit a live login system: help-desk scams, voice clones, SIM swaps, stolen sessions, and synthetic identities. Then fix the gaps.">
   <meta name="twitter:image" content="https://loungeless.com/assets/identity-blindspots-social.png">
-  <meta name="twitter:image:alt" content="Identity Blindspots: Interactive Auth and Network API Simulator on Loungeless">
+  <meta name="twitter:image:alt" content="Identity Blindspots interactive 2D identity security game on Loungeless">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./sim.css?v=30">
+  <link rel="stylesheet" href="./sim.css?v=34">
 </head>
 <body>
-  <div class="game-fold" id="top">
-    <!-- SCREEN 1: CLEAN ARCADE TITLE / START SCREEN -->
-    <section class="title-screen" id="title-screen" aria-label="Identity Blindspots Start Menu">
-      <div class="title-card">
-        <div class="title-top-row">
-          <span class="title-eyebrow">Interactive 2D Simulator</span>
-          <a class="icon-btn home-btn" href="/" aria-label="Back to loungeless.com home page" title="loungeless.com">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
-          </a>
-        </div>
-
-        <h1 class="title-heading">Identity Blindspots</h1>
-        <p class="title-sub">See which real-world attacks slip past your login stack, and which Network APIs stop them.</p>
-
-        <div class="title-group">
-          <span class="title-step-label">1. Pick Scenario</span>
-          <div class="title-choice-grid" role="group" aria-label="Choose scenario track">
-            <button type="button" class="choice-card is-active" id="btn-track-workforce" aria-pressed="true">
-              <strong class="choice-title">Workforce IT</strong>
-              <span class="choice-sub">Passkeys, DPRK hires &amp; IT help desk</span>
-            </button>
-            <button type="button" class="choice-card" id="btn-track-consumer" aria-pressed="false">
-              <strong class="choice-title">Consumer (B2C)</strong>
-              <span class="choice-sub">Conversion, SMS pumping &amp; eSIMs</span>
-            </button>
+  <main class="game-fold" id="top" aria-label="Identity Blindspots Game">
+    <!-- SCREEN 1: INTRO + START MENU -->
+    <section class="title-screen" id="title-screen" aria-labelledby="title-heading">
+      <div class="title-layout">
+        <div class="title-card">
+          <div class="title-top-row">
+            <span class="title-eyebrow">Interactive demo · about 2 minutes</span>
+            <a class="icon-btn home-btn" href="/" aria-label="Back to loungeless.com home page" title="loungeless.com">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
+            </a>
           </div>
-        </div>
 
-        <div class="title-group">
-          <span class="title-step-label">2. Pick Side</span>
-          <div class="title-choice-grid" role="group" aria-label="Choose role">
-            <button type="button" class="choice-card choice-defend is-active" id="btn-mode-defend" aria-pressed="true">
-              <strong class="choice-title">Defend</strong>
-              <span class="choice-sub">Build and test your stack</span>
-            </button>
-            <button type="button" class="choice-card choice-attack" id="btn-mode-attack" aria-pressed="false">
-              <strong class="choice-title">Attack</strong>
-              <span class="choice-sub">Break a target company</span>
-            </button>
+          <h1 class="title-heading" id="title-heading" tabindex="-1">Identity <span class="title-accent">Blindspots</span></h1>
+          <p class="title-sub">Attackers rarely beat a strong login head-on. They go around it: the help desk, a hijacked phone number, a stolen session.</p>
+          <p class="title-sub title-sub-2">This demo runs those attacks against a live login so you can see where each one gets in and what shuts it down.</p>
+
+          <ol class="how-steps" aria-label="How to play">
+            <li class="how-step"><span class="how-num" aria-hidden="true">1</span><span><strong>Watch.</strong> Red attackers head for the vault. Green users need in too.</span></li>
+            <li class="how-step"><span class="how-num" aria-hidden="true">2</span><span><strong>Fix.</strong> Tap a gate and pick a stronger check.</span></li>
+            <li class="how-step"><span class="how-num" aria-hidden="true">3</span><span><strong>Win.</strong> Block them all without locking out real people or blowing up your bill.</span></li>
+          </ol>
+
+          <div class="title-group">
+            <span class="title-step-label" id="label-pick-track">Whose accounts?</span>
+            <div class="title-choice-grid" role="group" aria-labelledby="label-pick-track">
+              <button type="button" class="choice-card is-active" id="btn-track-workforce" aria-pressed="true">
+                <strong class="choice-title">Workforce</strong>
+                <span class="choice-sub">Help desk scams, push bombing, fake hires</span>
+              </button>
+              <button type="button" class="choice-card" id="btn-track-consumer" aria-pressed="false">
+                <strong class="choice-title">B2C</strong>
+                <span class="choice-sub">Signup bots, eSIM swaps, SIM farms</span>
+              </button>
+            </div>
           </div>
+
+          <div class="title-group">
+            <span class="title-step-label" id="label-pick-side">Your side</span>
+            <div class="title-choice-grid" role="group" aria-labelledby="label-pick-side">
+              <button type="button" class="choice-card choice-defend is-active" id="btn-mode-defend" aria-pressed="true">
+                <strong class="choice-title">Defend</strong>
+                <span class="choice-sub">Block every attacker</span>
+              </button>
+              <button type="button" class="choice-card choice-attack" id="btn-mode-attack" aria-pressed="false">
+                <strong class="choice-title">Attack</strong>
+                <span class="choice-sub">Break weak setups, crack a mystery</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="play-cta" id="btn-start-game">Start Defending →</button>
+          <p class="title-audio-note">Starts muted, so it is safe to open anywhere.</p>
         </div>
 
-        <button type="button" class="play-cta" id="btn-start-game">Play Game →</button>
-
-        <a class="title-legend-link" href="#breach-legend">Read the 5 real breaches &amp; APIs ↓</a>
+        <aside class="title-preview" aria-labelledby="preview-heading">
+          <div class="preview-head">
+            <div class="preview-id">
+              <span class="preview-art" id="preview-art" aria-hidden="true"></span>
+              <div>
+                <span class="preview-eyebrow">How 1 attack works</span>
+                <h2 class="preview-heading" id="preview-heading">Help Desk Pretext</h2>
+              </div>
+            </div>
+            <div class="ex-mode" role="group" aria-label="Show this attack with or without the fix">
+              <button type="button" class="ex-mode-btn is-active" data-preview-mode="open" aria-pressed="true">No fix</button>
+              <button type="button" class="ex-mode-btn" data-preview-mode="fixed" aria-pressed="false">With fix</button>
+            </div>
+          </div>
+          <div class="sb" id="preview-board" data-mode="open"></div>
+          <p class="preview-lesson" id="preview-lesson"></p>
+          <div class="preview-foot">
+            <button type="button" class="nav-btn" id="btn-preview-next">Next attack →</button>
+            <a class="title-legend-link" href="#breach-legend" id="link-all-playbooks">All attacks ↓</a>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <!-- SCREEN 2: CALM, UNCLUTTERED PLAY SCREEN (3 CLEAN BLOCKS) -->
-    <main class="app-shell" id="play-screen" aria-label="Identity Blindspots Simulator" hidden>
-      <!-- BLOCK 1: SLIM TOP BAR + SINGLE-LINE HUD -->
+    <!-- SCREEN 2: PLAY SCREEN -->
+    <section class="app-shell" id="play-screen" aria-labelledby="play-heading" hidden>
+      <h2 class="sr-only" id="play-heading" tabindex="-1">Identity Blindspots Live Board</h2>
+
+      <!-- BLOCK 1: TOP BAR WITH IN-GAME TRACK/ROLE SWITCHERS + PAUSE + SOUND -->
       <header class="top-bar">
-        <div class="top-left">
+        <div class="top-row-primary">
           <button type="button" class="nav-btn menu-btn" id="btn-back-menu">← Menu</button>
-          <span class="session-pill" id="session-pill" data-role="defend">Workforce · Defend</span>
-        </div>
 
-        <div class="top-actions" role="group" aria-label="Audio, help, reset, and home">
-          <button type="button" class="nav-btn mute-btn" id="btn-mute" aria-pressed="false" aria-label="Mute music and sound effects" title="Mute or unmute sound (M)">
-            <svg class="icon-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
-            <svg class="icon-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
-            <span class="mute-text" id="label-mute">Sound</span>
-          </button>
+          <div class="quick-switchers" role="group" aria-label="Switch track or side">
+            <button type="button" class="switch-pill" id="btn-quick-track" aria-label="Switch between Workforce and B2C accounts">
+              <span class="switch-pill-k">Track</span>
+              <strong class="switch-pill-v" id="label-quick-track">Workforce</strong>
+            </button>
+            <button type="button" class="switch-pill" id="btn-quick-role" data-role="defend" aria-label="Switch between Defend and Attack mode">
+              <span class="switch-pill-k">Side</span>
+              <strong class="switch-pill-v" id="label-quick-role">Defend</strong>
+            </button>
+          </div>
 
-          <button type="button" class="icon-btn" id="btn-help" aria-haspopup="dialog" aria-controls="info-modal" aria-label="Real breach stories and sound settings" title="Guide and audio">?</button>
+          <div class="top-actions" role="group" aria-label="Playback, audio, guide, reset, and home">
+            <button type="button" class="nav-btn pause-btn" id="btn-pause" aria-pressed="false" aria-label="Pause simulation" title="Pause or resume (Space)">
+              <span id="label-pause">Pause</span>
+            </button>
 
-          <button type="button" class="nav-btn" id="btn-reset" title="Reset (R)">Reset</button>
+            <button type="button" class="nav-btn mute-btn is-muted" id="btn-mute" aria-pressed="true" aria-label="Turn sound on" title="Sound on or off (M)">
+              <svg class="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+              <svg class="icon-sound-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+              <span class="mute-text" id="label-mute">Muted</span>
+            </button>
 
-          <a class="icon-btn home-btn" href="/" aria-label="Back to loungeless.com home page" title="loungeless.com">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
-          </a>
+            <button type="button" class="icon-btn" id="btn-help" aria-haspopup="dialog" aria-controls="info-modal" aria-label="Guide, caveats, and sound settings" title="Guide and audio">?</button>
+
+            <button type="button" class="nav-btn" id="btn-reset" title="Reset stack (R)">Reset</button>
+
+            <a class="icon-btn home-btn" href="/" aria-label="Back to loungeless.com home page" title="loungeless.com">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
+            </a>
+          </div>
         </div>
       </header>
 
-      <section class="hud-strip" aria-label="Live performance metrics">
-        <div class="hud-metric" id="gauge-security" data-tone="danger">
+      <!-- DEFEND HUD (CLICKABLE METRICS SHOW "WHY?" BREAKDOWN) -->
+      <section class="hud-strip" id="defend-hud" aria-label="Defender performance metrics">
+        <button type="button" class="hud-metric hud-btn" id="gauge-security" data-tone="danger" data-metric="defense" aria-expanded="false" aria-controls="hud-breakdown">
           <span class="hud-label">Defense</span>
           <strong class="hud-val" id="val-security">0%</strong>
-        </div>
+        </button>
 
-        <div class="hud-metric" id="gauge-friction" data-tone="warn">
+        <button type="button" class="hud-metric hud-btn" id="gauge-friction" data-tone="warn" data-metric="friction" aria-expanded="false" aria-controls="hud-breakdown">
           <span class="hud-label" id="label-metric2">Friction</span>
           <strong class="hud-val" id="val-friction">Med</strong>
-        </div>
+        </button>
 
-        <div class="hud-metric" id="gauge-cost" data-tone="ok">
-          <span class="hud-label">Cost</span>
+        <button type="button" class="hud-metric hud-btn" id="gauge-cost" data-tone="ok" data-metric="cost" aria-expanded="false" aria-controls="hud-breakdown">
+          <span class="hud-label">API Cost</span>
           <strong class="hud-val" id="val-cost">Low</strong>
-        </div>
+        </button>
 
         <div class="verdict-badge" id="verdict-pill" data-tone="danger">Breaching</div>
       </section>
 
-      <!-- BLOCK 2: HERO HIGH-CONTRAST 2D ARENA + CALM 1-LINE STATUS -->
-      <section class="stage-card" aria-label="Live two-gate identity arena">
+      <!-- ATTACK HUD (SHOWN ONLY IN ATTACK MODE) -->
+      <section class="hud-strip attack-hud" id="attack-hud" aria-label="Attacker scoreboard" hidden>
+        <div class="hud-metric" id="atk-gauge-breach" data-tone="ok">
+          <span class="hud-label">Getting In</span>
+          <strong class="hud-val" id="val-atk-breach">12/14</strong>
+        </div>
+
+        <div class="hud-metric" id="atk-gauge-blocked" data-tone="neutral">
+          <span class="hud-label">Stopped</span>
+          <strong class="hud-val" id="val-atk-blocked">2/14</strong>
+        </div>
+
+        <div class="hud-metric" id="atk-gauge-hits" data-tone="ok">
+          <span class="hud-label">Vault Hits</span>
+          <strong class="hud-val" id="val-atk-hits">0</strong>
+        </div>
+
+        <div class="verdict-badge" id="atk-verdict-pill" data-tone="danger">Target Breached</div>
+      </section>
+
+      <div class="hud-breakdown" id="hud-breakdown" hidden>
+        <span class="hud-breakdown-text" id="hud-breakdown-text"></span>
+        <button type="button" class="hud-breakdown-close" id="btn-close-breakdown" aria-label="Hide metric explanation">Done</button>
+      </div>
+
+      <!-- FIRST-RUN COACH (3 short steps, auto-advances when the player does the thing) -->
+      <section class="coach" id="coach" aria-labelledby="coach-step" hidden>
+        <div class="coach-copy">
+          <span class="coach-step" id="coach-step">Step 1 of 3</span>
+          <p class="coach-text" id="coach-text" aria-live="polite"></p>
+        </div>
+        <div class="coach-actions">
+          <button type="button" class="coach-btn coach-next" id="btn-coach-next">Next</button>
+          <button type="button" class="coach-btn coach-skip" id="btn-coach-skip">Skip tour</button>
+        </div>
+      </section>
+
+      <!-- BLOCK 2: 2D ARENA + TAKEAWAY + ACCESSIBLE LIVE THREAT MATRIX -->
+      <section class="stage-card" aria-label="Live 2-gate identity board and threat status">
+        <div class="goal-strip" id="goal-strip">
+          <span class="goal-text" id="goal-text">Goal: Block all 14 attackers without slowing down staff or blowing up your bill.</span>
+          <span class="live-counts" id="live-counts" aria-live="off">Blocked: 0 · Breaches: 0</span>
+        </div>
+
         <div class="stage-wrap">
           <canvas
             id="world-canvas"
             width="1080"
             height="360"
             role="img"
-            aria-label="Live 2D game board where unlabeled green checkmark Good Users take the upper lane while labeled attackers route through Login, Carrier Signals, and Step-Up gates toward the Vault."
+            aria-label="Live 2D game board showing Good Users in the upper lane and labeled attackers testing Gate 1, Gate 2A Signals, and Gate 2B Step-Up toward the Vault."
           ></canvas>
         </div>
 
         <div class="takeaway-row" id="diagnostic-bar" data-tone="danger">
-          <span class="takeaway-dot" aria-hidden="true"></span>
+          <span class="takeaway-badge" id="diagnostic-badge" aria-hidden="true">!</span>
           <span class="takeaway-text" id="diagnostic-text"></span>
         </div>
       </section>
 
-      <!-- BLOCK 3: SINGLE ACTIVE CONTROL DECK (1 GATE AT A TIME, ZERO CLUTTER) -->
-      <section class="controls-section" aria-label="Authentication controls">
+      <!-- BLOCK 3: CONTROL DECK (DIRECTLY BELOW BOARD FOR ZERO-SCROLL MOBILE & DESKTOP PLAY) -->
+      <section class="controls-section" aria-label="Game controls">
         <div id="defend-dock">
+          <div class="preset-bar" id="preset-bar" role="group" aria-label="Quick stack presets"></div>
           <div class="gate-tabs" id="gate-tabs" role="tablist" aria-label="Select gate or threats to configure"></div>
-          <div class="active-panel" id="active-panel" role="tabpanel"></div>
+          <div class="active-panel" id="active-panel" role="tabpanel" tabindex="0"></div>
         </div>
 
         <div class="attack-panel" id="attack-dock" hidden>
           <div class="attack-head">
             <span class="attack-title">Pick Target Stack</span>
-            <span class="attack-hint">Toggle attackers below to test who reaches the Vault</span>
+            <span class="attack-hint">Toggle attackers below to test who reaches the vault</span>
           </div>
           <div class="target-row" id="target-grid" role="group" aria-label="Target stacks"></div>
+
+          <div class="mystery-bar" id="mystery-bar" hidden>
+            <span class="mystery-msg" id="mystery-msg">Gates are hidden. Watch where attackers stop, then reveal the stack.</span>
+            <div class="mystery-actions">
+              <button type="button" class="nav-btn mystery-reveal-btn" id="btn-reveal-mystery">Reveal Stack</button>
+              <button type="button" class="nav-btn" id="btn-reroll-mystery">New Mystery</button>
+            </div>
+          </div>
+
           <div class="attack-threats" id="attack-threats"></div>
         </div>
       </section>
 
-      <a class="legend-cue" href="#breach-legend">Breach legend &amp; API defenses ↓</a>
-    </main>
+      <!-- BLOCK 4: ACCESSIBLE & MOBILE-LEGIBLE LIVE THREAT STATUS STRIP -->
+      <section class="threat-matrix-card" aria-labelledby="matrix-title">
+        <div class="threat-matrix-head">
+          <span class="matrix-title" id="matrix-title">Attackers · tap 1 to see how it works</span>
+          <span class="matrix-last-event" id="matrix-last-event">Watching traffic...</span>
+          <button type="button" class="nav-btn matrix-all-btn" id="btn-matrix-all" hidden>Turn all back on</button>
+        </div>
+        <div class="cat-filter-bar" id="matrix-filters" role="group" aria-label="Filter attackers by category or status"></div>
+        <div class="threat-matrix" id="threat-matrix" role="group" aria-labelledby="matrix-title"></div>
+      </section>
+
+      <a class="legend-cue" href="#breach-legend">All attack playbooks and the controls guide ↓</a>
+    </section>
 
     <div class="sr-only" id="live-announcer" aria-live="polite" aria-atomic="true"></div>
-  </div>
+  </main>
 
-  <!-- BELOW-THE-FOLD BREACH LEGEND & API FIELD GUIDE -->
+  <!-- BELOW-THE-FOLD PLAYBOOKS & API FIELD GUIDE -->
   <section class="legend-section" id="breach-legend" aria-labelledby="legend-heading">
     <div class="legend-header">
       <div>
-        <h2 class="legend-heading" id="legend-heading">The 5 Real Workforce Breaches Behind the Game</h2>
-        <p class="legend-sub" id="legend-sub">How each corporate identity attack happened in the real world, and which Network API or policy stops it.</p>
+        <h2 class="legend-heading" id="legend-heading">14 Workforce attacks</h2>
+        <p class="legend-sub" id="legend-sub">How each Workforce identity attack works in the real world, and which control stops it.</p>
       </div>
       <a class="back-top-link" href="#top">Back to top ↑</a>
     </div>
 
-    <div class="breach-grid" id="legend-breach-grid"></div>
+    <div class="cat-filter-bar legend-filter-bar" id="legend-filters" role="group" aria-label="Filter playbooks by category"></div>
+    <div class="breach-groups" id="legend-breach-grid"></div>
 
     <div class="api-guide-block" aria-labelledby="api-guide-heading">
       <h3 class="api-guide-heading" id="api-guide-heading">Controls &amp; Network APIs at a Glance</h3>
@@ -185,33 +296,80 @@
   </section>
 
   <footer class="quiet-footer">
-    Disclosure: I work at Vonage. These thoughts are my own, and I'm not representing Vonage. · <a class="footer-home-link" href="/">loungeless.com</a>
+    Independent personal project by Harrison Greanias. Views are his own. · <a class="footer-home-link" href="/">loungeless.com</a>
   </footer>
 
-  <!-- REAL-WORLD BREACH STORIES & SOUND MODAL -->
+  <!-- GUIDE, CAVEATS & SOUND MODAL -->
   <div class="modal-backdrop" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="modal-title">Identity Blindspots: The 5 Real Hacks</h2>
+        <h2 id="modal-title">Identity Blindspots: Quick Guide</h2>
         <button type="button" class="nav-btn" id="btn-close-modal" aria-label="Close guide">Close</button>
       </div>
 
-      <p class="modal-intro">
-        Green checkmark characters (no text labels) are normal users on cellular and Wi-Fi. Labeled attackers route through Login, Carrier Signals, and Step-Up gates toward the Vault. Tap any gate tab below or tap directly on a gate on the board.
+      <ol class="how-steps how-steps-modal" aria-label="How to play">
+        <li class="how-step"><span class="how-num" aria-hidden="true">1</span><span><strong>Watch.</strong> Red name tags are attackers. Green check marks are real users on cell or Wi-Fi. Anyone who reaches the vault got in.</span></li>
+        <li class="how-step"><span class="how-num" aria-hidden="true">2</span><span><strong>Fix.</strong> Gate 1 is the everyday login. Gate 2 catches the risky stuff: 2A asks the carrier about the phone, 2B re-checks resets and big moves. Tap a gate tab or the gate on the board.</span></li>
+        <li class="how-step"><span class="how-num" aria-hidden="true">3</span><span><strong>Win.</strong> <span id="guide-win-text">Get Defense to 100% while keeping Friction low and API Cost in check.</span> Tap any attacker in the list to watch how that hack works.</span></li>
+      </ol>
+      <button type="button" class="nav-btn replay-tour-btn" id="btn-replay-tour">Replay the 3-step tour</button>
+
+      <p class="modal-caveat">
+        <strong>Real-world caveats:</strong> Carrier Signals and Silent SIM (TS.43) depend on carrier coverage by country, desktop logins need a phone handoff, Scam Signal covers native carrier calls (not WhatsApp or Teams), and US-based mule farms need endpoint controls beyond carrier KYC.
       </p>
 
       <ul class="story-list" id="story-list"></ul>
 
       <div class="modal-foot">
         <div class="modal-audio-btns">
-          <button type="button" class="nav-btn" id="btn-music" aria-pressed="true">Music: On</button>
-          <button type="button" class="nav-btn" id="btn-sfx" aria-pressed="true">SFX: On</button>
+          <button type="button" class="nav-btn" id="btn-music" aria-pressed="false">Music: Off</button>
+          <button type="button" class="nav-btn" id="btn-sfx" aria-pressed="false">SFX: Off</button>
         </div>
-        <span class="modal-keys">Keys: 1-3 gates | 4 Desk | R Reset | M Mute</span>
+        <span class="modal-keys">Keys: 1-3 Gates | 4 Recovery | Space Pause | M Sound | R Reset</span>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=30"></script>
+  <!-- HOW-THIS-HACK-WORKS EXPLAINER (animated storyboard per attack) -->
+  <div class="modal-backdrop explainer-backdrop" id="explainer-modal" role="dialog" aria-modal="true" aria-labelledby="explainer-title" hidden>
+    <div class="modal-card explainer-card">
+      <div class="modal-head">
+        <div class="ex-id">
+          <span class="ex-art" id="explainer-art" aria-hidden="true"></span>
+          <div>
+            <span class="ex-tag" id="explainer-tag">How this hack works</span>
+            <h2 class="ex-title" id="explainer-title">Attack</h2>
+          </div>
+        </div>
+        <button type="button" class="nav-btn" id="btn-close-explainer">Close</button>
+      </div>
+
+      <p class="ex-lesson" id="explainer-lesson"></p>
+
+      <div class="ex-controls">
+        <div class="ex-mode" role="group" aria-label="Show the attack with or without the fix">
+          <button type="button" class="ex-mode-btn is-active" data-ex-mode="open" aria-pressed="true">No fix</button>
+          <button type="button" class="ex-mode-btn" data-ex-mode="fixed" aria-pressed="false">With the fix</button>
+        </div>
+        <button type="button" class="nav-btn ex-play" id="btn-explainer-play" aria-pressed="false">Pause</button>
+      </div>
+
+      <div class="sb" id="explainer-board" data-mode="open"></div>
+
+      <div class="ex-fix">
+        <span class="ex-fix-label">What stops it</span>
+        <strong class="ex-fix-name" id="explainer-fix"></strong>
+        <p class="ex-fix-text" id="explainer-fix-text"></p>
+        <p class="ex-where"><span class="ex-where-k">In the game:</span> <span id="explainer-where"></span></p>
+      </div>
+
+      <div class="ex-actions">
+        <button type="button" class="ex-primary" id="btn-explainer-solo">Test it on the board</button>
+        <button type="button" class="nav-btn" id="btn-explainer-next">Next attack →</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=34"></script>
 </body>
 </html>
