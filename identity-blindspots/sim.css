@@ -2864,3 +2864,189 @@ button:focus-visible, a:focus-visible, [tabindex="-1"]:focus-visible, .active-pa
     line-height: 1.25;
   }
 }
+
+/* v34: category filter bars, grouped attackers strip, grouped playbooks, Push hardening row */
+.matrix-item[hidden],
+.matrix-group[hidden],
+.legend-group[hidden],
+.hacker-chip[hidden],
+.desk-row[hidden],
+.matrix-empty[hidden] {
+  display: none !important;
+}
+
+.cat-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-filter-bar {
+  margin-bottom: 18px;
+}
+
+.threats-filter-bar {
+  margin-bottom: 10px;
+}
+
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--panel-alt);
+  color: #dbe6f4;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.cat-pill:hover {
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.cat-pill.is-active {
+  border-color: var(--accent);
+  background: rgba(235, 106, 56, 0.18);
+  color: var(--accent-soft);
+}
+
+.cat-pill-alert:not(.is-active) {
+  border-color: rgba(255, 82, 112, 0.42);
+}
+
+.cat-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c7d6ea;
+}
+
+.cat-pill.is-active .cat-count {
+  background: rgba(235, 106, 56, 0.3);
+  color: #fff;
+}
+
+/* Grouped Attackers status strip */
+.threat-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.matrix-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.matrix-group-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.matrix-group-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.matrix-group-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #1a212d;
+  color: #b7c6db;
+}
+
+.matrix-group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 7px;
+}
+
+@media (min-width: 901px) {
+  .matrix-group-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.matrix-empty {
+  margin: 4px 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #d1fae5;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* Grouped below-the-fold Attack Playbooks */
+.breach-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.legend-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.legend-group-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-soft);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.legend-group-count {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(235, 106, 56, 0.16);
+  color: var(--accent-soft);
+}
+
+@media (max-width: 600px) {
+  .cat-pill {
+    min-height: 44px;
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+
+  .matrix-group-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .preset-btns[data-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

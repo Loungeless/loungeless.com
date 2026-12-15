@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Identity Blindspots | Interactive Auth &amp; Security Game</title>
-  <meta name="description" content="Interactive identity security demo. Watch help-desk scams, SIM swaps, stolen sessions, and synthetic identities hit a live login system, then test which checks stop them. 6 workforce attacks and 7 consumer attacks.">
+  <meta name="description" content="Interactive identity security demo. Watch help-desk scams, SIM swaps, push bombing, phishing kits, stolen sessions, and synthetic identities hit a live login system, then test which checks stop them. 14 Workforce attacks and 14 B2C attacks.">
   <meta name="author" content="Harrison Greanias">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0b0e13">
@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./sim.css?v=33">
+  <link rel="stylesheet" href="./sim.css?v=34">
 </head>
 <body>
   <main class="game-fold" id="top" aria-label="Identity Blindspots Game">
@@ -58,12 +58,12 @@
             <span class="title-step-label" id="label-pick-track">Whose accounts?</span>
             <div class="title-choice-grid" role="group" aria-labelledby="label-pick-track">
               <button type="button" class="choice-card is-active" id="btn-track-workforce" aria-pressed="true">
-                <strong class="choice-title">Employees</strong>
-                <span class="choice-sub">Help desk scams, fake hires</span>
+                <strong class="choice-title">Workforce</strong>
+                <span class="choice-sub">Help desk scams, push bombing, fake hires</span>
               </button>
               <button type="button" class="choice-card" id="btn-track-consumer" aria-pressed="false">
-                <strong class="choice-title">Customers</strong>
-                <span class="choice-sub">Signup bots, eSIM swaps</span>
+                <strong class="choice-title">B2C</strong>
+                <span class="choice-sub">Signup bots, eSIM swaps, SIM farms</span>
               </button>
             </div>
           </div>
@@ -120,9 +120,9 @@
           <button type="button" class="nav-btn menu-btn" id="btn-back-menu">← Menu</button>
 
           <div class="quick-switchers" role="group" aria-label="Switch track or side">
-            <button type="button" class="switch-pill" id="btn-quick-track" aria-label="Switch between employee and customer accounts">
-              <span class="switch-pill-k">Accounts</span>
-              <strong class="switch-pill-v" id="label-quick-track">Employees</strong>
+            <button type="button" class="switch-pill" id="btn-quick-track" aria-label="Switch between Workforce and B2C accounts">
+              <span class="switch-pill-k">Track</span>
+              <strong class="switch-pill-v" id="label-quick-track">Workforce</strong>
             </button>
             <button type="button" class="switch-pill" id="btn-quick-role" data-role="defend" aria-label="Switch between Defend and Attack mode">
               <span class="switch-pill-k">Side</span>
@@ -176,12 +176,12 @@
       <section class="hud-strip attack-hud" id="attack-hud" aria-label="Attacker scoreboard" hidden>
         <div class="hud-metric" id="atk-gauge-breach" data-tone="ok">
           <span class="hud-label">Getting In</span>
-          <strong class="hud-val" id="val-atk-breach">6/6</strong>
+          <strong class="hud-val" id="val-atk-breach">12/14</strong>
         </div>
 
         <div class="hud-metric" id="atk-gauge-blocked" data-tone="neutral">
           <span class="hud-label">Stopped</span>
-          <strong class="hud-val" id="val-atk-blocked">0/6</strong>
+          <strong class="hud-val" id="val-atk-blocked">2/14</strong>
         </div>
 
         <div class="hud-metric" id="atk-gauge-hits" data-tone="ok">
@@ -212,7 +212,7 @@
       <!-- BLOCK 2: 2D ARENA + TAKEAWAY + ACCESSIBLE LIVE THREAT MATRIX -->
       <section class="stage-card" aria-label="Live 2-gate identity board and threat status">
         <div class="goal-strip" id="goal-strip">
-          <span class="goal-text" id="goal-text">Goal: Block all 6 attackers without slowing down staff or blowing up your bill.</span>
+          <span class="goal-text" id="goal-text">Goal: Block all 14 attackers without slowing down staff or blowing up your bill.</span>
           <span class="live-counts" id="live-counts" aria-live="off">Blocked: 0 · Breaches: 0</span>
         </div>
 
@@ -262,10 +262,11 @@
       <!-- BLOCK 4: ACCESSIBLE & MOBILE-LEGIBLE LIVE THREAT STATUS STRIP -->
       <section class="threat-matrix-card" aria-labelledby="matrix-title">
         <div class="threat-matrix-head">
-          <span class="matrix-title" id="matrix-title">Attackers · tap one to see how it works</span>
+          <span class="matrix-title" id="matrix-title">Attackers · tap 1 to see how it works</span>
           <span class="matrix-last-event" id="matrix-last-event">Watching traffic...</span>
           <button type="button" class="nav-btn matrix-all-btn" id="btn-matrix-all" hidden>Turn all back on</button>
         </div>
+        <div class="cat-filter-bar" id="matrix-filters" role="group" aria-label="Filter attackers by category or status"></div>
         <div class="threat-matrix" id="threat-matrix" role="group" aria-labelledby="matrix-title"></div>
       </section>
 
@@ -279,13 +280,14 @@
   <section class="legend-section" id="breach-legend" aria-labelledby="legend-heading">
     <div class="legend-header">
       <div>
-        <h2 class="legend-heading" id="legend-heading">6 attacks on employee accounts</h2>
-        <p class="legend-sub" id="legend-sub">How each corporate identity attack works in the real world, and which control stops it.</p>
+        <h2 class="legend-heading" id="legend-heading">14 Workforce attacks</h2>
+        <p class="legend-sub" id="legend-sub">How each Workforce identity attack works in the real world, and which control stops it.</p>
       </div>
       <a class="back-top-link" href="#top">Back to top ↑</a>
     </div>
 
-    <div class="breach-grid" id="legend-breach-grid"></div>
+    <div class="cat-filter-bar legend-filter-bar" id="legend-filters" role="group" aria-label="Filter playbooks by category"></div>
+    <div class="breach-groups" id="legend-breach-grid"></div>
 
     <div class="api-guide-block" aria-labelledby="api-guide-heading">
       <h3 class="api-guide-heading" id="api-guide-heading">Controls &amp; Network APIs at a Glance</h3>
@@ -368,6 +370,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=33"></script>
+  <script type="module" src="./app.js?v=34"></script>
 </body>
 </html>

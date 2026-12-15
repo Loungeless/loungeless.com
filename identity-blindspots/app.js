@@ -1,12 +1,13 @@
 import {
   API_GLOSSARY,
   ArcadeFiltrationStage,
+  HACKER_CATEGORIES,
   SWITCH_MODES,
   TRACK_CONFIGS,
   renderGoodUserSvg,
   renderMiniCharacterSvg
-} from './game-world.js?v=33';
-import { AttackStoryboard, EXPLAINERS } from './explainers.js?v=33';
+} from './game-world.js?v=34';
+import { AttackStoryboard, EXPLAINERS } from './explainers.js?v=34';
 
 const dom = {
   mainWrap: document.getElementById('top'),
@@ -53,6 +54,7 @@ const dom = {
   diagnosticBadge: document.getElementById('diagnostic-badge'),
   diagnosticText: document.getElementById('diagnostic-text'),
   threatMatrix: document.getElementById('threat-matrix'),
+  matrixFilters: document.getElementById('matrix-filters'),
   matrixLastEvent: document.getElementById('matrix-last-event'),
   btnReset: document.getElementById('btn-reset'),
   btnMute: document.getElementById('btn-mute'),
@@ -75,6 +77,7 @@ const dom = {
   storyList: document.getElementById('story-list'),
   legendHeading: document.getElementById('legend-heading'),
   legendSub: document.getElementById('legend-sub'),
+  legendFilters: document.getElementById('legend-filters'),
   legendBreachGrid: document.getElementById('legend-breach-grid'),
   legendApiGrid: document.getElementById('legend-api-grid'),
   btnMusic: document.getElementById('btn-music'),
@@ -131,6 +134,9 @@ let activeTab = 'shield';
 let renderedPanelKey = '';
 let renderedTrackForMatrices = '';
 let openMetricKey = null;
+let matrixFilter = 'all';
+let legendFilter = 'all';
+let threatsFilter = 'all';
 
 // Sound starts OFF by default so opening at work or with VoiceOver is quiet
 let masterSoundOn = false;
@@ -176,7 +182,90 @@ function titleCaseVerdict(v) {
 }
 
 function trackShortName(cfg) {
-  return cfg.id === 'consumer' ? 'Customers' : 'Employees';
+  return cfg.id === 'consumer' ? 'B2C' : 'Workforce';
+}
+
+function categoriesForTrack(cfg) {
+  return HACKER_CATEGORIES.map((c) => ({
+    ...c,
+    items: cfg.hackers.filter((h) => h.cat === c.id)
+  })).filter((g) => g.items.length > 0);
+}
+
+function buildFilterBarMarkup(groups, activeId, attrName, totalCount, includeLeaking = false) {
+  const pills = [
+    `<button type="button" class="cat-pill${activeId === 'all' ? ' is-active' : ''}" data-${attrName}="all" aria-pressed="${activeId === 'all'}">All <span class="cat-count">${totalCount}</span></button>`
+  ];
+  if (includeLeaking) {
+    pills.push(
+      `<button type="button" class="cat-pill cat-pill-alert${activeId === 'leaking' ? ' is-active' : ''}" data-${attrName}="leaking" aria-pressed="${activeId === 'leaking'}">Getting in <span class="cat-count" id="matrix-leaking-count">${totalCount}</span></button>`
+    );
+  }
+  for (const g of groups) {
+    const active = activeId === g.id;
+    pills.push(
+      `<button type="button" class="cat-pill${active ? ' is-active' : ''}" data-${attrName}="${g.id}" aria-pressed="${active}">${g.short || g.label} <span class="cat-count">${g.items.length}</span></button>`
+    );
+  }
+  return pills.join('');
+}
+
+function applyMatrixFilter() {
+  if (!dom.threatMatrix) return;
+  if (dom.matrixFilters) {
+    dom.matrixFilters.querySelectorAll('[data-matrix-filter]').forEach((b) => {
+      const on = b.dataset.matrixFilter === matrixFilter;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  let visibleTotal = 0;
+  dom.threatMatrix.querySelectorAll('.matrix-group').forEach((grp) => {
+    const cat = grp.dataset.cat;
+    let groupVisible = 0;
+    grp.querySelectorAll('.matrix-item').forEach((item) => {
+      let show = true;
+      if (matrixFilter === 'leaking') {
+        show = item.dataset.status === 'danger' || item.dataset.status === 'warn';
+      } else if (matrixFilter !== 'all') {
+        show = cat === matrixFilter;
+      }
+      item.hidden = !show;
+      if (show) groupVisible++;
+    });
+    grp.hidden = groupVisible === 0;
+    visibleTotal += groupVisible;
+  });
+  const emptyEl = dom.threatMatrix.querySelector('.matrix-empty');
+  if (emptyEl) {
+    emptyEl.hidden = visibleTotal > 0;
+  }
+}
+
+function applyLegendFilter() {
+  if (!dom.legendBreachGrid) return;
+  if (dom.legendFilters) {
+    dom.legendFilters.querySelectorAll('[data-legend-filter]').forEach((b) => {
+      const on = b.dataset.legendFilter === legendFilter;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  dom.legendBreachGrid.querySelectorAll('.legend-group').forEach((grp) => {
+    grp.hidden = legendFilter !== 'all' && grp.dataset.cat !== legendFilter;
+  });
+}
+
+function applyThreatsFilter(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-threats-filter]').forEach((b) => {
+    const on = b.dataset.threatsFilter === threatsFilter;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  container.querySelectorAll('.hacker-chip').forEach((chip) => {
+    chip.hidden = threatsFilter !== 'all' && chip.dataset.cat !== threatsFilter;
+  });
 }
 
 function hackerCount() {
@@ -273,7 +362,7 @@ function buildTrackStaticContent() {
         `
       )
       .join('');
-    dom.presetBar.innerHTML = `${labelHtml}<div class="preset-btns">${btnsHtml}</div>`;
+    dom.presetBar.innerHTML = `${labelHtml}<div class="preset-btns" data-count="${cfg.presets.length}">${btnsHtml}</div>`;
   }
 
   // Attack targets
@@ -288,35 +377,58 @@ function buildTrackStaticContent() {
     )
     .join('');
 
-  // Threat Matrix skeleton (updated in-place, never destroyed on ticks)
+  const groups = categoriesForTrack(cfg);
+
+  // Threat Matrix filters + grouped skeleton (updated in-place, never destroyed on ticks)
+  if (dom.matrixFilters) {
+    dom.matrixFilters.innerHTML = buildFilterBarMarkup(groups, matrixFilter, 'matrix-filter', cfg.hackers.length, true);
+  }
   if (dom.threatMatrix) {
     dom.threatMatrix.dataset.count = String(cfg.hackers.length);
-    dom.threatMatrix.innerHTML = cfg.hackers
-      .map(
-        (h) => `
-          <button
-            type="button"
-            class="matrix-item"
-            data-matrix-hacker="${h.id}"
-            data-status="breaching"
-            aria-haspopup="dialog"
-          >
-            <span class="matrix-art">${renderMiniCharacterSvg(h.id)}</span>
-            <span class="matrix-info">
-              <strong class="matrix-name">${h.shortMobile}</strong>
-              <span class="matrix-reason"></span>
-            </span>
-            <span class="matrix-pill" aria-hidden="true"></span>
-            <span class="matrix-how" aria-hidden="true">How it works ›</span>
-          </button>
-        `
-      )
-      .join('');
+    dom.threatMatrix.innerHTML =
+      groups
+        .map(
+          (g) => `
+            <div class="matrix-group" data-cat="${g.id}">
+              <div class="matrix-group-head">
+                <span class="matrix-group-label">${g.label}</span>
+                <span class="matrix-group-count">${g.items.length}</span>
+              </div>
+              <div class="matrix-group-grid">
+                ${g.items
+                  .map(
+                    (h) => `
+                      <button
+                        type="button"
+                        class="matrix-item"
+                        data-matrix-hacker="${h.id}"
+                        data-cat="${h.cat}"
+                        data-status="breaching"
+                        aria-haspopup="dialog"
+                      >
+                        <span class="matrix-art">${renderMiniCharacterSvg(h.id)}</span>
+                        <span class="matrix-info">
+                          <strong class="matrix-name">${h.shortMobile}</strong>
+                          <span class="matrix-reason"></span>
+                        </span>
+                        <span class="matrix-pill" aria-hidden="true"></span>
+                        <span class="matrix-how" aria-hidden="true">How it works ›</span>
+                      </button>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `
+        )
+        .join('') +
+      `<p class="matrix-empty" hidden>Every active attacker is blocked on this stack.</p>`;
   }
 
   // Attack Threats skeleton (updated in-place)
   if (dom.attackThreats) {
     dom.attackThreats.innerHTML = buildThreatsContainerMarkup(cfg);
+    applyThreatsFilter(dom.attackThreats);
   }
 
   renderedTrackForMatrices = currentTrack;
@@ -340,52 +452,69 @@ function buildTrackStaticContent() {
     )
     .join('');
 
-  // Below-the-fold Attack Playbooks
+  // Below-the-fold Attack Playbooks (grouped by category + filterable)
   if (dom.legendHeading) dom.legendHeading.textContent = cfg.legendHeading;
   if (dom.legendSub) dom.legendSub.textContent = cfg.legendSub;
+  if (dom.legendFilters) {
+    dom.legendFilters.innerHTML = buildFilterBarMarkup(groups, legendFilter, 'legend-filter', cfg.hackers.length, false);
+  }
   if (dom.legendBreachGrid) {
-    dom.legendBreachGrid.innerHTML = cfg.hackers
-      .map((h) => {
-        const pills = (h.stoppedBy || [])
-          .map((tag) => `<span class="defense-pill">${tag}</span>`)
-          .join('');
-        return `
-          <article class="breach-card" data-hacker="${h.id}">
-            <div class="breach-card-head">
-              <div class="breach-id-group">
-                <span class="breach-art">${renderMiniCharacterSvg(h.id)}</span>
-                <div>
-                  <h3 class="breach-name">${h.line1} ${h.line2}</h3>
-                  <span class="breach-meta">${h.year} · ${h.attackTag}</span>
-                </div>
-              </div>
+    dom.legendBreachGrid.innerHTML = groups
+      .map(
+        (g) => `
+          <div class="legend-group" data-cat="${g.id}">
+            <h3 class="legend-group-title">${g.label} <span class="legend-group-count">${g.items.length}</span></h3>
+            <div class="breach-grid">
+              ${g.items
+                .map((h) => {
+                  const pills = (h.stoppedBy || [])
+                    .map((tag) => `<span class="defense-pill">${tag}</span>`)
+                    .join('');
+                  return `
+                    <article class="breach-card" data-hacker="${h.id}">
+                      <div class="breach-card-head">
+                        <div class="breach-id-group">
+                          <span class="breach-art">${renderMiniCharacterSvg(h.id)}</span>
+                          <div>
+                            <h4 class="breach-name">${h.line1} ${h.line2}</h4>
+                            <span class="breach-meta">${h.year} · ${h.attackTag}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <p class="breach-story"><strong>How it works:</strong> ${h.story}</p>
+                      <p class="breach-precedent">${h.precedent}</p>
+                      <div class="breach-defense">
+                        <div class="breach-defense-head">
+                          <span class="breach-defense-label">What stops it</span>
+                          <div class="defense-pills">${pills}</div>
+                        </div>
+                        <p class="breach-counter">${h.counter}</p>
+                      </div>
+                      <div class="breach-actions">
+                        <button type="button" class="watch-btn" data-watch-hacker="${h.id}" aria-haspopup="dialog">Watch how it works</button>
+                        <button
+                          type="button"
+                          class="solo-btn"
+                          data-solo-hacker="${h.id}"
+                          aria-label="Test ${h.line1} ${h.line2} alone on the game board"
+                        >Test it alone ↑</button>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
             </div>
-            <p class="breach-story"><strong>How it works:</strong> ${h.story}</p>
-            <p class="breach-precedent">${h.precedent}</p>
-            <div class="breach-defense">
-              <div class="breach-defense-head">
-                <span class="breach-defense-label">What stops it</span>
-                <div class="defense-pills">${pills}</div>
-              </div>
-              <p class="breach-counter">${h.counter}</p>
-            </div>
-            <div class="breach-actions">
-              <button type="button" class="watch-btn" data-watch-hacker="${h.id}" aria-haspopup="dialog">Watch how it works</button>
-              <button
-                type="button"
-                class="solo-btn"
-                data-solo-hacker="${h.id}"
-                aria-label="Test ${h.line1} ${h.line2} alone on the game board"
-              >Test it alone ↑</button>
-            </div>
-          </article>
-        `;
-      })
+          </div>
+        `
+      )
       .join('');
+    applyLegendFilter();
   }
 }
 
 function buildThreatsContainerMarkup(cfg) {
+  const groups = categoriesForTrack(cfg);
+  const filterBar = buildFilterBarMarkup(groups, threatsFilter, 'threats-filter', cfg.hackers.length, false);
   const chips = cfg.hackers
     .map(
       (h) => `
@@ -393,6 +522,7 @@ function buildThreatsContainerMarkup(cfg) {
           type="button"
           class="hacker-chip is-on"
           data-hacker="${h.id}"
+          data-cat="${h.cat}"
           role="switch"
           aria-checked="true"
         >
@@ -408,6 +538,7 @@ function buildThreatsContainerMarkup(cfg) {
     .join('');
 
   return `
+    <div class="cat-filter-bar threats-filter-bar" role="group" aria-label="Filter threats by category">${filterBar}</div>
     <div class="threats-grid" role="group" aria-label="Toggle attackers on or off">${chips}</div>
     <div class="threats-foot">
       <div class="good-legend">
@@ -477,13 +608,29 @@ function getSlotMeta(slot, state) {
   const modeId = state.stack[slot];
   const active = SWITCH_MODES[slot].find((m) => m.id === modeId) || SWITCH_MODES[slot][0];
   const isPasskeyCliff = isConsumer && slot === 'shield' && active.id === 'passkeys';
+  const isPush = slot === 'shield' && active.id === 'push';
   let tone = isPasskeyCliff ? 'danger' : active.tone;
+  if (isPush) {
+    tone = state.stack.pushMatch ? 'warn' : 'danger';
+  }
   if (slot === 'door' && active.id === 'ts43_step' && !state.stack.helpDesk) {
     tone = 'warn';
   }
-  const label = isPasskeyCliff ? 'Passkey Only' : active.label;
-  const short = isPasskeyCliff ? 'Passkey' : active.short;
-  const desc = slot === 'shield' && active.id === 'passkeys' ? cfg.passkeySub : active.sub;
+  const label = isPasskeyCliff
+    ? 'Passkey Only'
+    : isPush
+      ? (state.stack.pushMatch ? 'Push + Number Matching' : 'Push Approve')
+      : active.label;
+  const short = isPasskeyCliff
+    ? 'Passkey'
+    : isPush
+      ? (state.stack.pushMatch ? 'Push+Match' : 'Push')
+      : active.short;
+  const desc = isPush
+    ? (state.stack.pushMatch ? cfg.pushMatchSub : cfg.pushSub)
+    : slot === 'shield' && active.id === 'passkeys'
+      ? cfg.passkeySub
+      : active.sub;
   return { active, tone, label, short, desc, isPasskeyCliff };
 }
 
@@ -550,6 +697,26 @@ function renderDefendDeck(state) {
         })
         .join('');
 
+      const pushRow =
+        slot === 'shield'
+          ? `
+            <div class="desk-row" id="push-match-row" hidden>
+              <span class="desk-label" id="push-match-label">Push Hardening</span>
+              <button
+                type="button"
+                class="desk-switch"
+                id="btn-push-match"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="push-match-label label-push-match"
+              >
+                <span class="desk-dot" aria-hidden="true"></span>
+                <span id="label-push-match">Tap Approve</span>
+              </button>
+            </div>
+          `
+          : '';
+
       const deskRow =
         slot === 'door'
           ? `
@@ -576,6 +743,7 @@ function renderDefendDeck(state) {
           <strong class="panel-val" id="panel-active-val"></strong>
         </div>
         <div class="seg-bar" role="group" aria-label="${cfg.slotLabels[slot]}">${buttons}</div>
+        ${pushRow}
         ${deskRow}
         <p class="panel-desc" id="panel-active-desc"></p>
       `;
@@ -585,6 +753,7 @@ function renderDefendDeck(state) {
   // Update active panel values in-place without rebuilding DOM
   if (activeTab === 'threats') {
     syncThreatsContainer(dom.activePanel, state);
+    applyThreatsFilter(dom.activePanel);
     return;
   }
 
@@ -603,7 +772,25 @@ function renderDefendDeck(state) {
     const selected = btn.dataset.mode === state.stack[slot];
     btn.classList.toggle('is-selected', selected);
     btn.setAttribute('aria-pressed', String(selected));
+    if (slot === 'shield' && btn.dataset.mode === 'push') {
+      btn.dataset.tone = state.stack.pushMatch ? 'warn' : 'danger';
+    }
   });
+
+  if (slot === 'shield') {
+    const pushRowEl = dom.activePanel.querySelector('#push-match-row');
+    const pushBtn = dom.activePanel.querySelector('#btn-push-match');
+    const pushLbl = dom.activePanel.querySelector('#label-push-match');
+    if (pushRowEl) pushRowEl.hidden = state.stack.shield !== 'push';
+    if (pushBtn) {
+      const on = Boolean(state.stack.pushMatch);
+      pushBtn.classList.toggle('is-on', on);
+      pushBtn.setAttribute('aria-checked', String(on));
+    }
+    if (pushLbl) {
+      pushLbl.textContent = state.stack.pushMatch ? 'Number Matching' : 'Tap Approve';
+    }
+  }
 
   if (slot === 'door') {
     const deskBtn = dom.activePanel.querySelector('#btn-helpdesk-policy');
@@ -668,6 +855,11 @@ function syncThreatMatrix(state) {
       btn.setAttribute('aria-label', `${h.line1} ${h.line2}: ${pillText}. ${reasonText}. Opens how this hack works.`);
     }
   });
+  const leakCountEl = document.getElementById('matrix-leaking-count');
+  if (leakCountEl) {
+    leakCountEl.textContent = isMysteryHidden ? '?' : String(state.breachingCount);
+  }
+  applyMatrixFilter();
 }
 
 function updateHudBreakdown(state) {
@@ -821,7 +1013,8 @@ function syncUI(state) {
       dom.btnRevealMystery.hidden = state.mysteryRevealed;
       if (state.mysteryRevealed) {
         const s = state.stack;
-        const sLabel = SWITCH_MODES.shield.find((m) => m.id === s.shield)?.short || s.shield;
+        const sBase = SWITCH_MODES.shield.find((m) => m.id === s.shield)?.short || s.shield;
+        const sLabel = s.shield === 'push' && s.pushMatch ? 'Push + Match' : sBase;
         const rLabel = SWITCH_MODES.radar.find((m) => m.id === s.radar)?.short || s.radar;
         const dLabel = SWITCH_MODES.door.find((m) => m.id === s.door)?.short || s.door;
         dom.mysteryMsg.textContent = `Revealed Stack: Gate 1 ${sLabel}, 2A ${rLabel}, 2B ${dLabel}, Recovery ${s.helpDesk ? cfg.deskOn : cfg.deskOff}.`;
@@ -863,7 +1056,7 @@ function enterGame(role = selectedRole, resetStack = false, moveFocus = true) {
   }
   if (previewBoard) previewBoard.pause();
   maybeStartCoach();
-  announce(`Started ${trackShortName(getCfg())} accounts in ${selectedRole} mode.`);
+  announce(`Started ${trackShortName(getCfg())} track in ${selectedRole} mode.`);
 }
 
 function openTitleMenu() {
@@ -894,6 +1087,9 @@ function switchTrackChoice(trackId) {
   if (next === currentTrack) return;
   currentTrack = next;
   openMetricKey = null;
+  matrixFilter = 'all';
+  legendFilter = 'all';
+  threatsFilter = 'all';
   buildTrackStaticContent();
   stage.setTrack(next);
   if (!inGame) stage.setRunning(false);
@@ -910,7 +1106,7 @@ function switchTrackChoice(trackId) {
   } catch {
     // ignore history API issues
   }
-  announce(`Switched to ${trackShortName(getCfg()).toLowerCase()} accounts.`);
+  announce(`Switched to ${trackShortName(getCfg())} track.`);
 }
 
 // Title Screen bindings
@@ -1029,7 +1225,27 @@ if (dom.presetBar) {
   });
 }
 
-// Attackers list click: open the animated "how this hack works" explainer
+// Attackers list filter & click: open the animated "how this hack works" explainer
+if (dom.matrixFilters) {
+  dom.matrixFilters.addEventListener('click', (evt) => {
+    const btn = evt.target.closest('[data-matrix-filter]');
+    if (!btn) return;
+    matrixFilter = btn.dataset.matrixFilter;
+    applyMatrixFilter();
+    announce(`Showing ${btn.textContent.trim()} attackers.`);
+  });
+}
+
+if (dom.legendFilters) {
+  dom.legendFilters.addEventListener('click', (evt) => {
+    const btn = evt.target.closest('[data-legend-filter]');
+    if (!btn) return;
+    legendFilter = btn.dataset.legendFilter;
+    applyLegendFilter();
+    announce(`Showing ${btn.textContent.trim()} playbooks.`);
+  });
+}
+
 if (dom.threatMatrix) {
   dom.threatMatrix.addEventListener('click', (evt) => {
     const btn = evt.target.closest('[data-matrix-hacker]');
@@ -1070,6 +1286,14 @@ dom.gateTabs.addEventListener('keydown', (evt) => {
 });
 
 function handleThreatClick(evt) {
+  const filterBtn = evt.target.closest('[data-threats-filter]');
+  if (filterBtn) {
+    threatsFilter = filterBtn.dataset.threatsFilter;
+    applyThreatsFilter(dom.activePanel);
+    applyThreatsFilter(dom.attackThreats);
+    announce(`Filtered threats to ${filterBtn.textContent.trim()}.`);
+    return true;
+  }
   if (evt.target.closest('[data-all-hackers]')) {
     stage.setAllHackers(true);
     announce(`All ${hackerCount()} attackers turned on.`);
@@ -1089,6 +1313,15 @@ function handleThreatClick(evt) {
 
 dom.activePanel.addEventListener('click', (evt) => {
   if (handleThreatClick(evt)) return;
+
+  if (evt.target.closest('#btn-push-match')) {
+    const on = stage.togglePushMatch();
+    if (lastState) {
+      const defTxt = lastState.security === null ? 'N/A' : `${lastState.security}%`;
+      announce(`Push Hardening set to ${on ? 'Number Matching' : 'Tap Approve'}. Defense ${defTxt}.`);
+    }
+    return;
+  }
 
   if (evt.target.closest('#btn-helpdesk-policy')) {
     const on = stage.toggleHelpDesk();
@@ -1548,10 +1781,10 @@ if (previewBoard) {
 // ---------------------------------------------------------------------------
 // First-run coach: 3 short steps, shown once per browser session in Defend mode
 // ---------------------------------------------------------------------------
-const COACH_KEY = 'ib-coach-done-v32';
+const COACH_KEY = 'ib-coach-done-v34';
 
 function stackSig(st) {
-  return st ? `${st.shield}|${st.radar}|${st.door}|${st.helpDesk}` : '';
+  return st ? `${st.shield}|${st.radar}|${st.door}|${st.helpDesk}|${Boolean(st.pushMatch)}` : '';
 }
 
 function coachSteps() {

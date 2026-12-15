@@ -38,7 +38,16 @@ export const ICONS = {
   check: svg('<path d="m4.5 12.5 5 5 10-11"/>'),
   shield: svg('<path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
   alert: svg('<path d="M12 3 2 20.5h20z"/><path d="M12 10v4.5M12 17.5h.01"/>'),
-  upload: svg('<path d="M12 15V3.5M7 8l5-4.5L17 8"/><path d="M4 14.5v5h16v-5"/>')
+  upload: svg('<path d="M12 15V3.5M7 8l5-4.5L17 8"/><path d="M4 14.5v5h16v-5"/>'),
+  bell: svg('<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"/><path d="M10 19.5a2 2 0 0 0 4 0"/>'),
+  list: svg('<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/>'),
+  qr: svg('<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M14 19h6.5"/>'),
+  tower: svg('<path d="M12 4v16M7 20l5-14 5 14M8.5 15h7M6 7.5a7 7 0 0 1 12 0"/>'),
+  antenna: svg('<path d="M12 11v9M8 20h8"/><circle cx="12" cy="8.5" r="2"/><path d="M7.5 5a7 7 0 0 0 0 7M16.5 5a7 7 0 0 1 0 7"/>'),
+  question: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2-2.3 3.4M12 17.2h.01"/>'),
+  rack: svg('<rect x="4" y="3.5" width="16" height="5" rx="1"/><rect x="4" y="9.5" width="16" height="5" rx="1"/><rect x="4" y="15.5" width="16" height="5" rx="1"/><path d="M7.5 6h.01M7.5 12h.01M7.5 18h.01"/>'),
+  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 6.5L20.5 6"/>'),
+  app: svg('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/>')
 };
 
 // Plain-English storyboards. stopAt = index of the step where the fix breaks the chain.
@@ -210,6 +219,160 @@ export const EXPLAINERS = {
     fix: 'KYC Match + number age',
     fixText: 'Ask the carrier whether the name matches and how long the number has existed. A 3-day-old prepaid number under a different name is a loud red flag.',
     where: '2A Signals set to Full Signals'
+  },
+  push_bomb: {
+    lesson: 'Plain Approve prompts train tired people to tap yes. Make the prompt require a number from the real screen, or remove the prompt.',
+    steps: [
+      { icon: 'key', title: 'Uses stolen password', text: 'Logs in with a leaked password to fire a Push prompt.' },
+      { icon: 'bell', title: 'Spams prompts', text: 'Fires 20 "Approve sign-in?" alerts at 2 AM until your phone buzzes nonstop.' },
+      { icon: 'sms', title: 'Sends fake IT nudge', text: '"Known glitch, just tap Approve once so the alerts stop."' },
+      { icon: 'laptop', title: 'Walks straight in', text: '1 tired tap hands them a live session.' }
+    ],
+    stopAt: 2,
+    bad: '1 sleepy tap and the vault opens.',
+    fix: 'Number Matching, Passkey, or Silent SIM',
+    fixText: 'Number Matching makes the user type the 2-digit number shown on the real login screen, so a blind tap fails. Passkeys and Silent SIM remove the prompt altogether.',
+    where: 'Gate 1: Push with Number Matching on, or Passkey / Silent SIM'
+  },
+  password_spray: {
+    lesson: 'A single 2nd step kills password spraying dead. The real danger is the old test account or legacy app that skipped it.',
+    steps: [
+      { icon: 'list', title: 'Builds a staff list', text: 'Scrapes company email addresses from public profiles.' },
+      { icon: 'key', title: 'Tries 1 common password', text: 'Tests "Winter2025!" once per account so lockouts never fire.' },
+      { icon: 'check', title: 'Hits a weak login', text: 'Finds an account with a matching password.' },
+      { icon: 'mail', title: 'Reads the inbox', text: 'If no 2nd step is required, they walk right into mail and files.' }
+    ],
+    stopAt: 2,
+    bad: '1 guessed password opens the account.',
+    fix: 'Any 2nd step at Gate 1',
+    fixText: 'Every Gate 1 option in this game requires more than a password, so sprayed passwords bounce right off. Audit old test accounts and legacy apps so none of them skip Gate 1.',
+    where: 'Gate 1 (every option here stops it)'
+  },
+  cred_stuffing: {
+    lesson: 'People reuse passwords across sites. A leaked password from somewhere else should never be enough to open your app.',
+    steps: [
+      { icon: 'list', title: 'Buys a breach list', text: 'Loads millions of email and password pairs leaked from other sites.' },
+      { icon: 'bot', title: 'Runs login bots', text: 'Tests thousands of pairs a minute through residential proxies.' },
+      { icon: 'check', title: 'Finds reused logins', text: 'Anyone who used the same password twice gets a match.' },
+      { icon: 'dollar', title: 'Drains the account', text: 'Grabs stored points, gift cards, or saved payment methods.' }
+    ],
+    stopAt: 2,
+    bad: 'Another site\'s breach becomes your breach.',
+    fix: 'Any 2nd step at Gate 1',
+    fixText: 'A leaked password cannot get past Gate 1 when you also check the phone or device. Every Gate 1 option here bounces stuffing bots at the door.',
+    where: 'Gate 1 (every option here stops it)'
+  },
+  aitm_kit: {
+    lesson: 'A live phishing proxy relays passwords, 6-digit codes, and even Push Number Matching. Only device-bound login leaves it nothing to relay.',
+    steps: [
+      { icon: 'mail', title: 'Sends a lure', text: '"Review this shared invoice" pointing to a lookalike domain.' },
+      { icon: 'link', title: 'Sits in the middle', text: 'A rented proxy kit forwards every keystroke to the real site live.' },
+      { icon: 'code', title: 'Relays your 2nd step', text: 'Passes your code or Push match through and grabs the finished session cookie.' },
+      { icon: 'upload', title: 'Acts as you', text: 'Sets hidden mail rules and sends fake invoices from your real inbox.' }
+    ],
+    stopAt: 2,
+    bad: 'They rode your real login straight into a live session.',
+    fix: 'Passkey or Silent SIM, plus 2B Silent SIM',
+    fixText: 'Passkeys check the real domain and refuse to sign on a fake site. Silent SIM checks the SIM directly with nothing to relay. Keep 2B on Silent SIM so resets and payouts stay covered.',
+    where: 'Gate 1 set to Passkey or Silent SIM, plus 2B set to Silent SIM'
+  },
+  quishing: {
+    lesson: 'QR codes dodge email link scanners and move the victim onto a phone. Fix the login itself so a fake page has nothing to steal.',
+    steps: [
+      { icon: 'mail', title: 'Sends a QR code', text: 'An email or sticker says "Scan to verify your account today."' },
+      { icon: 'qr', title: 'Phone scans it', text: 'Email filters saw an image, not a link, so it sails straight through.' },
+      { icon: 'link', title: 'Lookalike login loads', text: 'Victim types their password and 6-digit code on a tiny phone screen.' },
+      { icon: 'laptop', title: 'Account taken', text: 'Attacker logs in with the stolen credentials before the tab even closes.' }
+    ],
+    stopAt: 2,
+    bad: 'Email filters missed it because the link was a picture.',
+    fix: 'Passkey or Silent SIM, no code to type',
+    fixText: 'A passkey will not fire on a fake domain, and Silent SIM leaves no code to type into a spoofed mobile page. Set 2B to Silent SIM too so resets cannot drop back to SMS.',
+    where: 'Gate 1 set to Passkey or Silent SIM, plus 2B set to Silent SIM'
+  },
+  port_out: {
+    lesson: 'Moving a phone number to a whole new carrier is the heavy-duty cousin of a SIM swap. SIM Swap Only can miss it if you do not check port history.',
+    steps: [
+      { icon: 'search', title: 'Gets your carrier PIN', text: 'Phishes or buys your mobile account number and transfer PIN.' },
+      { icon: 'tower', title: 'Ports the number out', text: 'Requests a carrier transfer to a SIM they control on another network.' },
+      { icon: 'sms', title: 'Steals reset texts', text: 'Your phone loses service while every reset code lands on theirs.' },
+      { icon: 'key', title: 'Takes over accounts', text: 'Resets email, banking, and cloud logins tied to your number.' }
+    ],
+    stopAt: 2,
+    bad: 'Your whole phone number walked to a rival carrier.',
+    fix: 'Full Signals port & line-age check',
+    fixText: 'SIM Swap Only misses some carrier-to-carrier ports. Full Signals in 2A checks for a fresh carrier hop and brand-new line tenure before any reset or payout goes out.',
+    where: '2A Signals set to Full Signals'
+  },
+  otp_intercept: {
+    lesson: 'SMS was never built for secrets. A text can be grabbed in transit over old telecom networks or by text-forwarding malware without tricking anyone.',
+    steps: [
+      { icon: 'key', title: 'Starts with a password', text: 'Buys or phishes your password, then triggers a login text.' },
+      { icon: 'antenna', title: 'Grabs text in transit', text: 'Redirects the SMS over SS7 network routing or phone spyware.' },
+      { icon: 'code', title: 'Reads the 6 digits', text: 'Copies the code silently. Nobody clicked a link or answered a call.' },
+      { icon: 'laptop', title: 'Logs right in', text: 'Valid password plus valid code, 0 social engineering needed.' }
+    ],
+    stopAt: 1,
+    bad: 'Nobody got tricked and they still got your code.',
+    fix: 'Ditch SMS texts at Gate 1 and 2B',
+    fixText: 'Use Push, Passkey, or Silent SIM at Gate 1 so no text ever travels over the SMS network, and set 2B Step-Up to Silent SIM so recovery does not fall back to texts.',
+    where: 'Gate 1 set to Push, Passkey, or Silent SIM, plus 2B set to Silent SIM'
+  },
+  recovery_abuse: {
+    lesson: '"Mother\'s maiden name" and "first car" are public trivia, not security. If Forgot Password accepts them, your front login does not matter.',
+    steps: [
+      { icon: 'search', title: 'Looks up trivia', text: 'Pulls hometown, high school, and family names from public profiles and leaks.' },
+      { icon: 'question', title: 'Clicks "Lost my phone"', text: 'Skips Gate 1 and opens the security-question backup route.' },
+      { icon: 'key', title: 'Resets the password', text: '3 easy answers unlock a fresh password and wipe the old phone check.' },
+      { icon: 'dollar', title: 'Takes the account', text: 'Changes email, shipping address, and uses saved cards.' }
+    ],
+    stopAt: 2,
+    bad: 'Public facts opened the back door.',
+    fix: 'Carrier KYC + ID on recovery',
+    fixText: 'Retire security questions. Flip Lost-Phone Recovery in 2B to Carrier KYC + ID so a reset confirms the number owner still matches your customer, backed by a live ID check.',
+    where: '2B Step-Up: Lost-Phone Recovery set to Carrier KYC + ID'
+  },
+  sim_farm: {
+    lesson: 'Hundreds of real prepaid SIMs in a rack will pass every possession check. You have to ask how old the line is and what kind of line it is.',
+    steps: [
+      { icon: 'rack', title: 'Spins up a SIM rack', text: 'Plugs 500 fresh prepaid SIM cards into automated GSM modems.' },
+      { icon: 'bot', title: 'Creates bulk signups', text: 'Opens hundreds of accounts to farm promo credits and referral bonuses.' },
+      { icon: 'check', title: 'Passes phone checks', text: 'Every SIM is real, so SMS codes and Silent SIM both say yes.' },
+      { icon: 'dollar', title: 'Drains promo budget', text: 'Cashes out bonuses and resells aged accounts.' }
+    ],
+    stopAt: 2,
+    bad: 'Every SIM was real, and none of the customers were.',
+    fix: 'Full Signals: Number Age + Line Type',
+    fixText: 'Possession checks only prove a SIM exists. Full Signals in 2A flags brand-new prepaid numbers and clustered SIM-farm patterns before the bonus pays out.',
+    where: '2A Signals set to Full Signals'
+  },
+  oauth_consent: {
+    lesson: 'Passkeys stop fake login pages. They do not stop a real login page that tricks you into handing a rogue app API permissions.',
+    steps: [
+      { icon: 'mail', title: 'Sends a file invite', text: '"Open Q4 Forecast" launches a real cloud sign-in prompt.' },
+      { icon: 'app', title: 'Asks for permissions', text: 'A rogue app asks to read mail and files. You sign in with your real passkey and tap Accept.' },
+      { icon: 'key', title: 'Keeps a live token', text: 'The app now calls the API directly, no password or passkey needed.' },
+      { icon: 'upload', title: 'Exports data or pivots', text: 'Reads sensitive mail, hunts for invoices, and moves data out.' }
+    ],
+    stopAt: 3,
+    bad: 'You logged into the real site and handed a rogue app the keys.',
+    fix: 'Re-check risky moves in 2B (+ admin app lock)',
+    fixText: 'Require 2B Silent SIM step-up before bulk exports, forwarding rules, or payout edits run. In real life, also turn on admin consent policies so staff cannot approve unknown apps.',
+    where: '2B Step-Up set to Silent SIM'
+  },
+  bec: {
+    lesson: 'When someone emails finance to change a bank routing number, email alone is never proof. Always verify out of band before money moves.',
+    steps: [
+      { icon: 'mail', title: 'Spoofs or hijacks mail', text: 'Uses a lookalike vendor domain or a compromised inbox to join a real invoice thread.' },
+      { icon: 'bill', title: 'Sends new bank details', text: '"Quick update: our bank changed, please wire Friday\'s payment here."' },
+      { icon: 'check', title: 'Finance updates payout', text: 'Looks routine, urgent, and comes from a familiar name.' },
+      { icon: 'dollar', title: 'Wire vanishes', text: 'Money lands overseas before the real vendor asks why they were not paid.' }
+    ],
+    stopAt: 2,
+    bad: '1 quiet email rerouted the whole wire.',
+    fix: 'Out-of-band callback + 2B step-up',
+    fixText: 'Pair a callback rule on a known number (Mgr + 1h Pass in 2B) with a 2B Silent SIM re-check or Full Signals before any vendor payout or wire detail changes.',
+    where: '2B Step-Up: Mgr + 1h Pass on, plus Silent SIM (or 2A Full Signals)'
   }
 };
 

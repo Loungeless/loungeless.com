@@ -1,7 +1,7 @@
 /*
- * IDENTITY BLINDSPOTS - Two-Track (Workforce vs. Consumer) Two-Gate Filtration World (v32)
- * - Workforce (Corporate IT): Help Desk Pretext, Fake Remote Hire, Live SMS Phisher, AI Voice Clone, Carrier SIM Swap, Stolen Session
- * - Consumer (B2C Growth): SMS OTP Bots, 5-Min eSIM Swap, Fake Bank Caller, Fake Text Smisher, Recycled Phone ID, Synthetic ID, Stolen Session
+ * IDENTITY BLINDSPOTS: Two-Track (Workforce and B2C) Two-Gate Filtration World (v34)
+ * - Workforce: 14 attackers in 6 categories (SIM & carrier, phishing & calls, passwords & MFA, sessions & tokens, recovery & help desk, fake identities)
+ * - B2C: 14 attackers in the same 6 categories
  * - 1st Gate (Front Login / Signup) -> Upper Express Lane vs. Lower 2nd Gate (Signals + Step-Up & Recovery)
  * - Frame-rate independent (deltaTime), idle-paused RAF loop, muted by default, zero real company names on villain sprites.
  */
@@ -92,7 +92,7 @@ const WORKFORCE_HACKERS = [
     line1: 'Live SMS',
     line2: 'Phisher',
     shortMobile: 'SMS Phish',
-    attackTag: 'AiTM Proxy',
+    attackTag: 'Code Phish',
     year: '2022+',
     hostile: true,
     color: '#cf6bff',
@@ -140,7 +140,7 @@ const SESSION_HIJACKER = {
   line1: 'Stolen',
   line2: 'Session',
   shortMobile: 'Stolen Session',
-  attackTag: 'Cookie Theft',
+  attackTag: 'Infostealer',
   year: '2023+',
   hostile: true,
   color: '#a3e635',
@@ -248,7 +248,317 @@ const CONSUMER_HACKERS = [
 
 CONSUMER_HACKERS.push(SESSION_HIJACKER);
 
-export const CHARACTER_ROSTER = [...WORKFORCE_HACKERS, ...FRIENDLY_ROSTER];
+// v34: attack categories so a long attacker list stays easy to scan and filter
+export const HACKER_CATEGORIES = [
+  { id: 'carrier', label: 'SIM & carrier', short: 'SIM & carrier' },
+  { id: 'phish', label: 'Phishing & calls', short: 'Phishing' },
+  { id: 'password', label: 'Passwords & MFA', short: 'Passwords & MFA' },
+  { id: 'session', label: 'Sessions & tokens', short: 'Sessions' },
+  { id: 'recovery', label: 'Recovery & help desk', short: 'Recovery' },
+  { id: 'identity', label: 'Fake identities', short: 'Fake IDs' }
+];
+
+const CAT_OF = {
+  helpdesk: 'recovery',
+  fake_hire: 'identity',
+  sms_phish: 'phish',
+  voice_clone: 'phish',
+  sim_swap: 'carrier',
+  session_hijack: 'session',
+  pumper: 'carrier',
+  esim_swap: 'carrier',
+  scamcall: 'phish',
+  smisher: 'phish',
+  fakeid: 'recovery',
+  synthetic: 'identity'
+};
+for (const h of [...WORKFORCE_HACKERS, ...CONSUMER_HACKERS]) {
+  if (!h.cat) h.cat = CAT_OF[h.id] || 'phish';
+}
+
+// v34 attackers. "generic" ones are routed on the board straight from their evaluation,
+// so the score, the Attackers list, and what the board shows can never disagree.
+const PUSH_BOMB_BASE = {
+  id: 'push_bomb',
+  line1: 'MFA Push',
+  line2: 'Bombing',
+  shortMobile: 'Push Bombing',
+  attackTag: 'Push Fatigue',
+  year: '2022+',
+  cat: 'password',
+  hostile: true,
+  generic: true,
+  color: '#fb923c',
+  accent: '#fde047',
+  sprite: { body: '#4a1d0c', head: '#1c1410', visor: '#fb923c', prop: 'bell' },
+  stoppedBy: ['Number Matching on Push (Gate 1)', 'Passkey or Silent SIM (Gate 1)'],
+  counter: 'Plain push trains people to tap Approve. Turn on Number Matching in Gate 1 so the person has to type the number from the real login screen, or skip the prompt entirely with Passkeys or Silent SIM.'
+};
+
+const PUSH_BOMB_WORKFORCE = {
+  ...PUSH_BOMB_BASE,
+  precedent: 'Real-world precedent: the 2022 Uber breach, where an attacker spammed a contractor with login prompts, then messaged as "IT" until they tapped Approve.',
+  story: 'With a stolen password in hand, the attacker fires login prompt after login prompt at your phone, often late at night, then messages as "IT" to say tapping Approve makes it stop.'
+};
+
+const PUSH_BOMB_B2C = {
+  ...PUSH_BOMB_BASE,
+  precedent: 'Real-world precedent: 2024 floods of password-reset prompts on Apple accounts, followed by calls from fake "support."',
+  story: 'The attacker floods a customer with "Approve sign-in?" prompts, then calls as fake support and says tapping Approve will make it stop.'
+};
+
+const PASSWORD_SPRAY = {
+  id: 'password_spray',
+  line1: 'Password',
+  line2: 'Spraying',
+  shortMobile: 'Password Spray',
+  attackTag: 'Guessing',
+  year: '2024',
+  cat: 'password',
+  hostile: true,
+  generic: true,
+  color: '#94a3b8',
+  accent: '#fbbf24',
+  sprite: { body: '#283445', head: '#121a26', visor: '#cbd5e1', prop: 'list' },
+  precedent: 'Real-world precedent: in 2024, Midnight Blizzard sprayed passwords at Microsoft, got into an old test account that had no 2nd login step, and read executive email.',
+  story: 'Instead of hammering 1 account, the attacker tries a few common passwords like "Winter2025!" on every account. Slow enough to dodge lockouts, wide enough to get a hit.',
+  stoppedBy: ['Any 2nd step at Gate 1 (always on here)'],
+  counter: 'Every Gate 1 option in this game asks for more than a password, so a sprayed password goes nowhere. The real risk is the account nobody remembers: old test logins and legacy apps that skip the 2nd step.'
+};
+
+const CRED_STUFFING = {
+  id: 'cred_stuffing',
+  line1: 'Credential',
+  line2: 'Stuffing',
+  shortMobile: 'Cred Stuffing',
+  attackTag: 'Reused Passwords',
+  year: 'Ongoing',
+  cat: 'password',
+  hostile: true,
+  generic: true,
+  color: '#94a3b8',
+  accent: '#fb7185',
+  sprite: { body: '#2b2f3a', head: '#141820', visor: '#fb7185', prop: 'list' },
+  precedent: 'Real-world precedent: the 2023 23andMe breach, where passwords reused from other leaks opened about 14,000 accounts and exposed data on millions more.',
+  story: 'Bots take email and password pairs leaked from other sites and try them on your login, millions a day. Anyone who reused a password is a hit.',
+  stoppedBy: ['Any 2nd step at Gate 1 (always on here)'],
+  counter: 'A leaked password is useless if Gate 1 also checks the phone or device. Every Gate 1 option here does, so stuffing bounces right off.'
+};
+
+const AITM_KIT = {
+  id: 'aitm_kit',
+  line1: 'MFA Bypass',
+  line2: 'Phish Kit',
+  shortMobile: 'Phish Kit',
+  attackTag: 'AiTM Kit',
+  year: '2022+',
+  cat: 'phish',
+  hostile: true,
+  generic: true,
+  color: '#e879f9',
+  accent: '#22d3ee',
+  sprite: { body: '#3b1446', head: '#1a0b22', visor: '#e879f9', prop: 'hook' },
+  precedent: 'Real-world pattern: phishing kits rented by subscription that relay your login live and keep the session. Microsoft reported 1 such campaign hitting 10,000+ organizations in 2022.',
+  story: 'A fake login page sits in the middle and passes everything to the real site: password, code, push approval. When you finish logging in, the kit keeps the session for itself and starts sending fake invoices from your inbox.',
+  stoppedBy: ['Passkey or Silent SIM (Gate 1)', 'Silent SIM Step-Up (2B)'],
+  counter: 'Codes and push prompts can be relayed, so they do not stop a kit. A passkey refuses to work on the fake site, and Silent SIM has nothing to relay. If Gate 1 is weaker, a Silent SIM re-check in 2B stops the kit before it moves money or data.'
+};
+
+const QUISHING_BASE = {
+  id: 'quishing',
+  line1: 'QR Code',
+  line2: 'Phish',
+  shortMobile: 'QR Phish',
+  attackTag: 'Quishing',
+  year: '2023+',
+  cat: 'phish',
+  hostile: true,
+  generic: true,
+  color: '#2dd4bf',
+  accent: '#f472b6',
+  sprite: { body: '#0f3a36', head: '#0b1c1b', visor: '#2dd4bf', prop: 'qr' },
+  stoppedBy: ['Passkey or Silent SIM (Gate 1)', 'Silent SIM Step-Up (2B)'],
+  counter: 'Same fix as any phish: remove the thing people can type. Passkeys and Silent SIM leave nothing to steal on a fake page. Close the SMS reset in 2B too.'
+};
+
+const QUISHING_WORKFORCE = {
+  ...QUISHING_BASE,
+  precedent: 'Real-world pattern: 2023 waves of "scan to keep your MFA" emails with QR codes, built to slip past email link scanners and move the victim onto a phone.',
+  story: 'An email says your MFA expires today and to scan a QR code. The phone opens a lookalike login that steals your password and code, and the email filter never saw a link.'
+};
+
+const QUISHING_B2C = {
+  ...QUISHING_BASE,
+  precedent: 'Real-world pattern: fake QR stickers on parking meters and EV chargers that open lookalike payment and login pages.',
+  story: 'A QR sticker on a parking meter opens a page that looks just like your app. Customers type their password and code right into it.'
+};
+
+const PORT_OUT = {
+  id: 'port_out',
+  line1: 'Port-Out',
+  line2: 'Fraud',
+  shortMobile: 'Port-Out',
+  attackTag: 'Carrier Hop',
+  year: 'Ongoing',
+  cat: 'carrier',
+  hostile: true,
+  generic: true,
+  color: '#f87171',
+  accent: '#38bdf8',
+  sprite: { body: '#45161a', head: '#1d0d10', visor: '#38bdf8', prop: 'tower' },
+  precedent: 'Real-world pattern: common enough that the FCC adopted new SIM swap and port-out protection rules for US carriers in 2023.',
+  story: 'With a phished carrier PIN, the attacker moves your whole number to a different carrier. Your phone loses service, and every reset text now goes to them.',
+  stoppedBy: ['Full Signals (2A)', 'SIM Swap Only (partial, 2A)', 'Hard Block (2B, locks out real users)'],
+  counter: 'SIM Swap Only catches some of these, but a number that just hopped carriers can slip by. Full Signals in 2A checks for a fresh port and a brand-new line before any reset goes out.'
+};
+
+const OTP_INTERCEPT = {
+  id: 'otp_intercept',
+  line1: 'SMS Code',
+  line2: 'Intercept',
+  shortMobile: 'SMS Intercept',
+  attackTag: 'SS7 / Malware',
+  year: 'Ongoing',
+  cat: 'carrier',
+  hostile: true,
+  generic: true,
+  color: '#facc15',
+  accent: '#38bdf8',
+  sprite: { body: '#3d3410', head: '#1a1606', visor: '#facc15', prop: 'antenna' },
+  precedent: 'Real-world precedent: 2017 bank account drains in Germany, where criminals used access to the global SS7 phone network to redirect text codes.',
+  story: 'The attacker already has the password. They grab the text code in transit through the old phone network, or with malware that forwards texts. Nobody gets tricked at all.',
+  stoppedBy: ['A Gate 1 login with no text: Push, Passkey, Silent SIM', 'Silent SIM Step-Up (2B)'],
+  counter: 'A text can be read by someone who is not holding the phone. Use a Gate 1 option that sends no text, and set 2B to Silent SIM so resets do not fall back to SMS.'
+};
+
+const RECOVERY_ABUSE = {
+  id: 'recovery_abuse',
+  line1: 'Security',
+  line2: 'Q Reset',
+  shortMobile: 'Security Qs',
+  attackTag: 'Recovery Abuse',
+  year: 'Ongoing',
+  cat: 'recovery',
+  hostile: true,
+  generic: true,
+  sideDoor: 'Forgot Password',
+  color: '#fb7185',
+  accent: '#fbbf24',
+  sprite: { body: '#4a1626', head: '#1f0b12', visor: '#fbbf24', prop: 'question' },
+  precedent: 'Real-world pattern: answers to "first car" and "mother\'s maiden name" sit in breach dumps and public profiles, and plenty of apps still accept them for resets.',
+  story: '"Lost my phone." The attacker skips the text code and takes the backup route: security questions. Mother\'s maiden name and first car are 1 search away.',
+  stoppedBy: ['Lost-Phone Recovery: Carrier KYC + ID (2B)', 'Hard Block (2B, hurts shoppers)'],
+  counter: 'Security questions are public facts. Flip Lost-Phone Recovery in 2B to Carrier KYC + ID so a reset checks that the number owner still matches the customer, plus a live ID check.'
+};
+
+const SIM_FARM = {
+  id: 'sim_farm',
+  line1: 'SIM Farm',
+  line2: 'Signups',
+  shortMobile: 'SIM Farm',
+  attackTag: 'Fake Accounts',
+  year: 'Ongoing',
+  cat: 'identity',
+  hostile: true,
+  generic: true,
+  fast: true,
+  color: '#a78bfa',
+  accent: '#34d399',
+  sprite: { body: '#2a1d4a', head: '#140e24', visor: '#a78bfa', prop: 'rack' },
+  precedent: 'Real-world pattern: racks of real SIM cards rent out numbers for bulk signups. In 2025 the US Secret Service seized 100,000+ SIM cards from 1 network near New York.',
+  story: 'A rack of hundreds of real prepaid SIMs signs up for your welcome bonus over and over. Every number is real, so every phone check passes.',
+  stoppedBy: ['Full Signals: Number Age + Line Type (2A)', 'Hard Block (2B, hurts shoppers)'],
+  counter: 'A possession check cannot tell 1 real customer from 500 real SIMs. Full Signals in 2A flags numbers that are days old, prepaid, and bunched up in 1 place.'
+};
+
+const OAUTH_CONSENT = {
+  id: 'oauth_consent',
+  line1: 'OAuth App',
+  line2: 'Phish',
+  shortMobile: 'OAuth Phish',
+  attackTag: 'Consent Phish',
+  year: '2023+',
+  cat: 'session',
+  hostile: true,
+  generic: true,
+  color: '#60a5fa',
+  accent: '#fbbf24',
+  sprite: { body: '#122c4a', head: '#0b1829', visor: '#60a5fa', prop: 'badge' },
+  precedent: 'Real-world pattern: 2023 and 2024 cloud app consent campaigns where attackers registered lookalike productivity apps to read corporate mail without ever stealing a password.',
+  story: 'An email asks you to open a shared file with a rogue cloud app. You sign into the real login screen with your real passkey and tap Accept. Now the app has a live token to read mail and files.',
+  stoppedBy: ['Silent SIM Step-Up on risky moves (2B)', 'Admin app-consent lock (real-world policy)'],
+  counter: 'Gate 1 passes because the login screen is real. A 2B Silent SIM re-check blocks the rogue app when it tries to export data or change payouts. In production, also turn on admin app-consent approval.'
+};
+
+const BEC_SCAM = {
+  id: 'bec',
+  line1: 'Business',
+  line2: 'Email Scam',
+  shortMobile: 'BEC Wire',
+  attackTag: 'BEC Fraud',
+  year: 'Ongoing',
+  cat: 'phish',
+  hostile: true,
+  generic: true,
+  sideDoor: 'Wire Request',
+  color: '#f59e0b',
+  accent: '#fb7185',
+  sprite: { body: '#3e2210', head: '#1a1009', visor: '#f59e0b', prop: 'mail' },
+  precedent: 'Real-world pattern: FBI IC3 logs billions lost every year to Business Email Compromise, where attackers hijack a mailbox or spoof a vendor thread to redirect wire transfers.',
+  story: 'From a hijacked mailbox or lookalike vendor domain, the attacker emails finance with a quiet request: "We changed banks, please send Friday\'s invoice to this new routing number."',
+  stoppedBy: ['Lost-Phone Desk: Mgr + 1h Pass callback (2B)', 'Silent SIM Step-Up or Full Signals (2A/2B)'],
+  counter: 'Never trust a bank-change email on its own. Pair an out-of-band callback rule (Mgr + 1h Pass in 2B) with a 2B Silent SIM re-check or Full Signals before any payout changes go through.'
+};
+
+CRED_STUFFING.fast = true;
+
+function orderByCat(list) {
+  const rank = Object.fromEntries(HACKER_CATEGORIES.map((c, i) => [c.id, i]));
+  return list
+    .map((h, i) => ({ h, i }))
+    .sort((a, b) => (rank[a.h.cat] - rank[b.h.cat]) || (a.i - b.i))
+    .map((x) => x.h);
+}
+
+const WORKFORCE_LIST = orderByCat([
+  WORKFORCE_HACKERS.find((h) => h.id === 'sim_swap'),
+  PORT_OUT,
+  OTP_INTERCEPT,
+  WORKFORCE_HACKERS.find((h) => h.id === 'sms_phish'),
+  AITM_KIT,
+  QUISHING_WORKFORCE,
+  WORKFORCE_HACKERS.find((h) => h.id === 'voice_clone'),
+  BEC_SCAM,
+  PUSH_BOMB_WORKFORCE,
+  PASSWORD_SPRAY,
+  SESSION_HIJACKER,
+  OAUTH_CONSENT,
+  WORKFORCE_HACKERS.find((h) => h.id === 'helpdesk'),
+  WORKFORCE_HACKERS.find((h) => h.id === 'fake_hire')
+]);
+
+const CONSUMER_LIST = orderByCat([
+  CONSUMER_HACKERS.find((h) => h.id === 'pumper'),
+  CONSUMER_HACKERS.find((h) => h.id === 'esim_swap'),
+  PORT_OUT,
+  OTP_INTERCEPT,
+  CONSUMER_HACKERS.find((h) => h.id === 'smisher'),
+  QUISHING_B2C,
+  CONSUMER_HACKERS.find((h) => h.id === 'scamcall'),
+  PUSH_BOMB_B2C,
+  CRED_STUFFING,
+  SESSION_HIJACKER,
+  CONSUMER_HACKERS.find((h) => h.id === 'fakeid'),
+  RECOVERY_ABUSE,
+  CONSUMER_HACKERS.find((h) => h.id === 'synthetic'),
+  SIM_FARM
+]);
+
+const ALL_HACKERS_BY_ID = Object.fromEntries(
+  [...WORKFORCE_LIST, ...CONSUMER_LIST].map((h) => [h.id, h])
+);
+
+export const CHARACTER_ROSTER = [...WORKFORCE_LIST, ...FRIENDLY_ROSTER];
 
 export const API_GLOSSARY = [
   {
@@ -260,6 +570,11 @@ export const API_GLOSSARY = [
     name: 'Carrier Signals (CAMARA)',
     slot: '2A: SIM Swap & Full Signals',
     desc: 'Composite carrier risk checks: SIM Swap, Device Swap, Scam Signal (active cellular call), KYC / Subscriber Match, Age Verification, Carrier Location, and Line Type / Number Recycling. Caveat: coverage varies by carrier and region.'
+  },
+  {
+    name: 'Push + Number Matching',
+    slot: '1st Gate | Near $0 per login',
+    desc: 'Plain push asks people to tap Approve, which attackers abuse by spamming prompts until someone gives in. Number Matching makes the person type a number shown on the real login screen, so a blind tap fails. A live phishing kit can still relay it.'
   },
   {
     name: 'Silent Cell IP',
@@ -279,7 +594,7 @@ export const API_GLOSSARY = [
   {
     name: 'Recovery Guardrail',
     slot: '2B Switch | Workforce & B2C',
-    desc: 'Closes the lost-phone side door: Manager Callback + 1-hour pass for Workforce IT (stops help-desk pretexts), or Carrier KYC + live ID step-up for Consumer recovery (stops recycled-number takeovers).'
+    desc: 'Closes the lost-phone side door: Manager Callback + 1-hour pass for Workforce IT (stops help-desk pretexts), or Carrier KYC + live ID step-up for B2C recovery (stops recycled-number and security-question takeovers).'
   }
 ];
 
@@ -296,7 +611,7 @@ export const GATE_INFO = {
     shortTitle: '1. Front Login',
     title: '1ST GATE: FRONT LOGIN',
     filters: 'Checks routine logins and routes risk or fallbacks to the 2nd Gate',
-    maxLevel: 5
+    maxLevel: 6
   },
   door: {
     num: 3,
@@ -317,9 +632,10 @@ export const SWITCH_MODES = {
   shield: [
     { id: 'sms', level: 1, stepTag: 'LVL 1', short: 'SMS', label: 'SMS Code (OTP)', sub: '6-digit text code. Easy to phish in real time, talk out over a call, or pump with bots.', tone: 'danger' },
     { id: 'rcs', level: 2, stepTag: 'LVL 2', short: 'RCS', label: 'Verified RCS', sub: 'Adds a brand checkmark that cuts casual smishing clicks, but still sends a 6-digit code.', tone: 'warn' },
-    { id: 'silent_ip', level: 3, stepTag: 'LVL 3', short: 'Cell IP', label: 'Silent Cell IP', sub: 'No-code check on cellular data. Stops SMS bots, while Wi-Fi and desktop users route to the 2nd Gate.', tone: 'warn' },
-    { id: 'ts43', level: 4, stepTag: 'LVL 4', short: 'Silent SIM', label: 'Silent SIM (TS.43)', sub: 'Cryptographic SIM check over cellular or Wi-Fi with no 6-digit code to steal. High B2C conversion.', tone: 'ok' },
-    { id: 'passkeys', level: 5, stepTag: 'LVL 5', short: 'Passkey', label: 'Passkeys (FIDO2)', sub: 'Phishing-proof biometric login with $0 per-login API cost.', tone: 'ok' }
+    { id: 'push', level: 3, stepTag: 'LVL 3', short: 'Push', label: 'Push Approve', sub: 'Tap Approve on a phone prompt. Quick and cheap, but attackers can spam prompts until someone taps it.', tone: 'warn' },
+    { id: 'silent_ip', level: 4, stepTag: 'LVL 4', short: 'Cell IP', label: 'Silent Cell IP', sub: 'No-code check on cellular data. Stops SMS bots, while Wi-Fi and desktop users route to the 2nd Gate.', tone: 'warn' },
+    { id: 'ts43', level: 5, stepTag: 'LVL 5', short: 'Silent SIM', label: 'Silent SIM (TS.43)', sub: 'Cryptographic SIM check over cellular or Wi-Fi with no 6-digit code to steal. High B2C conversion.', tone: 'ok' },
+    { id: 'passkeys', level: 6, stepTag: 'LVL 6', short: 'Passkey', label: 'Passkeys (FIDO2)', sub: 'Phishing-proof biometric login with $0 per-login API cost.', tone: 'ok' }
   ],
   door: [
     { id: 'sms_open', level: 1, stepTag: 'LVL 1', short: 'SMS', label: 'Basic SMS Reset', sub: 'Open SMS recovery. Attackers who bounce off Gate 1 slip right through here.', tone: 'danger' },
@@ -334,19 +650,25 @@ export const DEFEND_PRESETS = [
     id: 'legacy_sms',
     shortLabel: 'Legacy SMS',
     label: 'Legacy SMS',
-    stack: { shield: 'sms', radar: 'off', door: 'sms_open', helpDesk: false }
+    stack: { shield: 'sms', radar: 'off', door: 'sms_open', helpDesk: false, pushMatch: false }
+  },
+  {
+    id: 'plain_push',
+    shortLabel: 'Plain Push MFA',
+    label: 'Plain Push MFA (No Match)',
+    stack: { shield: 'push', radar: 'off', door: 'sms_open', helpDesk: false, pushMatch: false }
   },
   {
     id: 'passkey_gap',
     shortLabel: 'Passkeys + Weak 2nd Gate',
     label: 'Passkeys + Weak 2nd Gate',
-    stack: { shield: 'passkeys', radar: 'off', door: 'sms_open', helpDesk: false }
+    stack: { shield: 'passkeys', radar: 'off', door: 'sms_open', helpDesk: false, pushMatch: false }
   },
   {
     id: 'optimal',
-    shortLabel: 'Optimal Stack',
+    shortLabel: 'Optimal Workforce',
     label: 'Optimal Workforce Stack',
-    stack: { shield: 'passkeys', radar: 'insights', door: 'ts43_step', helpDesk: true }
+    stack: { shield: 'passkeys', radar: 'insights', door: 'ts43_step', helpDesk: true, pushMatch: false }
   }
 ];
 
@@ -355,19 +677,19 @@ const CONSUMER_PRESETS = [
     id: 'legacy_sms',
     shortLabel: 'Legacy SMS',
     label: 'Legacy SMS (Pumping + eSIM)',
-    stack: { shield: 'sms', radar: 'off', door: 'sms_open', helpDesk: false }
+    stack: { shield: 'sms', radar: 'off', door: 'sms_open', helpDesk: false, pushMatch: false }
   },
   {
     id: 'passkey_cliff',
     shortLabel: 'Passkey Cliff',
     label: 'Passkey Only (Conversion Cliff)',
-    stack: { shield: 'passkeys', radar: 'insights', door: 'ts43_step', helpDesk: true }
+    stack: { shield: 'passkeys', radar: 'insights', door: 'ts43_step', helpDesk: true, pushMatch: false }
   },
   {
     id: 'optimal',
     shortLabel: 'Optimal B2C',
     label: 'Optimal B2C Stack',
-    stack: { shield: 'ts43', radar: 'insights', door: 'ts43_step', helpDesk: true }
+    stack: { shield: 'ts43', radar: 'insights', door: 'ts43_step', helpDesk: true, pushMatch: false }
   }
 ];
 
@@ -376,25 +698,25 @@ export const ATTACK_TARGETS = [
     id: 'weak',
     label: 'Legacy SMS Corp',
     sub: 'SMS login + open 2nd Gate',
-    stack: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false }
+    stack: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false, pushMatch: false }
   },
   {
     id: 'passkey_sim',
     label: 'Passkeys + SIM Only',
     sub: 'Misses fake hires & help desk',
-    stack: { radar: 'risk', shield: 'passkeys', door: 'ts43_step', helpDesk: false }
+    stack: { radar: 'risk', shield: 'passkeys', door: 'ts43_step', helpDesk: false, pushMatch: false }
   },
   {
     id: 'api_no_desk',
     label: 'Full Signals (Open Desk)',
     sub: 'Strong APIs, easy help desk',
-    stack: { radar: 'insights', shield: 'passkeys', door: 'ts43_step', helpDesk: false }
+    stack: { radar: 'insights', shield: 'passkeys', door: 'ts43_step', helpDesk: false, pushMatch: false }
   },
   {
     id: 'strong',
     label: 'Hardened Workforce',
     sub: 'Passkeys + Full Signals + Mgr Pass',
-    stack: { radar: 'insights', shield: 'passkeys', door: 'ts43_step', helpDesk: true }
+    stack: { radar: 'insights', shield: 'passkeys', door: 'ts43_step', helpDesk: true, pushMatch: false }
   },
   {
     id: 'mystery',
@@ -409,25 +731,25 @@ const CONSUMER_TARGETS = [
     id: 'weak',
     label: 'Legacy SMS App',
     sub: 'SMS login + open recovery',
-    stack: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false }
+    stack: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false, pushMatch: false }
   },
   {
     id: 'rcs_sim',
     label: 'RCS + SIM Swap Only',
     sub: 'Misses scam calls & OTP bots',
-    stack: { radar: 'risk', shield: 'rcs', door: 'rcs_check', helpDesk: false }
+    stack: { radar: 'risk', shield: 'rcs', door: 'rcs_check', helpDesk: false, pushMatch: false }
   },
   {
     id: 'open_recovery',
     label: 'Silent SIM + Open Reset',
     sub: 'Strong login, weak recycled reset',
-    stack: { radar: 'insights', shield: 'ts43', door: 'ts43_step', helpDesk: false }
+    stack: { radar: 'insights', shield: 'ts43', door: 'ts43_step', helpDesk: false, pushMatch: false }
   },
   {
     id: 'strong',
     label: 'Hardened B2C Bank',
     sub: 'Silent SIM + Full Signals + KYC',
-    stack: { radar: 'insights', shield: 'ts43', door: 'ts43_step', helpDesk: true }
+    stack: { radar: 'insights', shield: 'ts43', door: 'ts43_step', helpDesk: true, pushMatch: false }
   },
   {
     id: 'mystery',
@@ -441,12 +763,12 @@ export const TRACK_CONFIGS = {
   workforce: {
     id: 'workforce',
     label: 'Workforce',
-    fullTitle: 'Workforce IT',
+    fullTitle: 'Workforce',
     metric2Label: 'Friction',
     rampLabel: 'HELP DESK',
-    goalLine: 'Goal: Block all 6 attackers without slowing down staff or blowing up your bill.',
-    legendHeading: '6 attacks on employee accounts',
-    legendSub: 'How each attack on employee accounts works in the real world, and which check stops it. Tap Watch to see it play out.',
+    goalLine: `Goal: Block all ${WORKFORCE_LIST.length} attackers without slowing down staff or blowing up your bill.`,
+    legendHeading: `${WORKFORCE_LIST.length} Workforce attacks`,
+    legendSub: 'How each attack on staff logins works in the real world, and which check stops it. Tap Watch to see it play out.',
     slotLabels: {
       shield: '1. Front Login',
       radar: '2A. Carrier Signals',
@@ -454,23 +776,26 @@ export const TRACK_CONFIGS = {
     },
     passkeyShort: 'Passkey',
     passkeySub: 'Phishing-proof biometric login with $0 per-login API fee (IT can mandate enrollment).',
+    pushSub: 'Tap Approve on a phone prompt. Quick and cheap, but attackers can spam prompts until someone taps it.',
+    pushMatchSub: 'The login screen shows a number the person types into the prompt, so a blind tap fails. A live phishing kit can still relay it.',
+    seed: ['helpdesk', 'sms_phish'],
     deskLabel: 'Lost-Phone Desk',
     deskOff: 'Security Qs',
     deskOn: 'Mgr + 1h Pass',
-    hackers: WORKFORCE_HACKERS,
-    roster: [...WORKFORCE_HACKERS, ...FRIENDLY_ROSTER],
+    hackers: WORKFORCE_LIST,
+    roster: [...WORKFORCE_LIST, ...FRIENDLY_ROSTER],
     presets: DEFEND_PRESETS,
     targets: ATTACK_TARGETS
   },
   consumer: {
     id: 'consumer',
-    label: 'Consumer',
-    fullTitle: 'Consumer (B2C)',
+    label: 'B2C',
+    fullTitle: 'B2C',
     metric2Label: 'Conversion',
     rampLabel: 'RECOVERY',
-    goalLine: 'Goal: Block all 7 attackers while keeping signups easy and your bill in check.',
-    legendHeading: '7 attacks on customer accounts',
-    legendSub: 'High-volume attacks on customer accounts, where every extra signup step costs you customers. Tap Watch to see each one play out.',
+    goalLine: `Goal: Block all ${CONSUMER_LIST.length} attackers while keeping signups easy and your bill in check.`,
+    legendHeading: `${CONSUMER_LIST.length} B2C attacks`,
+    legendSub: 'High-volume attacks on customer accounts, where every extra signup step costs you customers. Tap Watch to see each attack play out.',
     slotLabels: {
       shield: '1. Signup & Login',
       radar: '2A. Carrier Signals',
@@ -478,11 +803,14 @@ export const TRACK_CONFIGS = {
     },
     passkeyShort: 'Passkey Only',
     passkeySub: '$0 per-login API fee, but forcing Passkeys on brand-new shoppers crashes signup conversion.',
+    pushSub: 'Approve in your app. Only works for people who already installed it, so new signups still hit another step. Attackers can also spam prompts.',
+    pushMatchSub: 'The prompt asks for the number on the login screen, so a blind tap fails. Still needs your app installed, and a live phishing page can relay it.',
+    seed: ['pumper', 'esim_swap'],
     deskLabel: 'Lost-Phone Recovery',
     deskOff: 'SMS Reset',
     deskOn: 'Carrier KYC + ID',
-    hackers: CONSUMER_HACKERS,
-    roster: [...CONSUMER_HACKERS, ...FRIENDLY_ROSTER],
+    hackers: CONSUMER_LIST,
+    roster: [...CONSUMER_LIST, ...FRIENDLY_ROSTER],
     presets: CONSUMER_PRESETS,
     targets: CONSUMER_TARGETS
   }
@@ -755,8 +1083,8 @@ export class ArcadeFiltrationStage {
 
     // Separate stacks per track so Attack mode never overwrites Defend mode
     this.defendStacks = {
-      workforce: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false },
-      consumer: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false }
+      workforce: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false, pushMatch: false },
+      consumer: { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false, pushMatch: false }
     };
     this.stack = { ...this.defendStacks[this.track] };
     this.enabledHackers = this.buildEnabledMap(this.track);
@@ -906,18 +1234,20 @@ export class ArcadeFiltrationStage {
     const found = cfg.targets.find((t) => t.id === preset);
     if (preset === 'mystery') {
       const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
+      const sh = pick(SWITCH_MODES.shield);
       this.stack = {
         radar: pick(SWITCH_MODES.radar),
-        shield: pick(SWITCH_MODES.shield),
+        shield: sh,
         door: pick(SWITCH_MODES.door),
-        helpDesk: Math.random() > 0.5
+        helpDesk: Math.random() > 0.5,
+        pushMatch: sh === 'push' ? Math.random() > 0.5 : false
       };
       this.mysteryRevealed = false;
     } else if (found && found.stack) {
-      this.stack = { ...found.stack };
+      this.stack = { pushMatch: false, ...found.stack };
       this.mysteryRevealed = true;
     } else {
-      this.stack = { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false };
+      this.stack = { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false, pushMatch: false };
       this.mysteryRevealed = true;
     }
   }
@@ -987,6 +1317,18 @@ export class ArcadeFiltrationStage {
     return this.stack.helpDesk;
   }
 
+  togglePushMatch() {
+    if (this.mode !== 'defend') return this.stack.pushMatch;
+    this.stack.pushMatch = !this.stack.pushMatch;
+    this.defendStacks[this.track] = { ...this.stack };
+    this.vaultBanner = null;
+    this.recheckInFlightActors();
+    this.sfx.play('switch');
+    this.emitScore();
+    this.renderOnce();
+    return this.stack.pushMatch;
+  }
+
   recheckInFlightActors() {
     const fullSignals = this.stack.radar === 'insights' || this.stack.radar === 'all';
     for (const a of this.actors) {
@@ -997,6 +1339,14 @@ export class ArcadeFiltrationStage {
       if (a.x < 755) a.passedStepAuth = false;
       if (!a.hostile) continue;
       const evalInfo = this.getThreatEvaluation(a.id);
+      if (a.meta.generic) {
+        if (a.inStepUpLane && a.x >= 566 && evalInfo.gate === '2A' && evalInfo.score >= 1) {
+          this.zapActor(a, 'Signals Stop', PAL.green);
+        } else if (a.x >= 732 && evalInfo.score >= 1) {
+          this.zapActor(a, 'Blocked', PAL.green);
+        }
+        continue;
+      }
       if (a.inStepUpLane && a.x >= 566 && (a.id === 'sim_swap' || a.id === 'esim_swap') && this.stack.radar !== 'off') {
         this.zapActor(a, a.id === 'esim_swap' ? 'eSIM Stopped' : 'SIM Stopped', PAL.green);
       } else if (a.inStepUpLane && a.x >= 566 && fullSignals && (a.id === 'fake_hire' || a.id === 'synthetic' || a.id === 'scamcall' || a.id === 'voice_clone' || a.id === 'pumper')) {
@@ -1051,11 +1401,15 @@ export class ArcadeFiltrationStage {
     this.totals = { hackersBlocked: 0, hackersIn: 0, usersIn: 0, usersBlocked: 0 };
 
     if (seed) {
+      const cfg = this.getTrackConfig();
       const activeH = this.getActiveHackerIds();
+      const preferred = (cfg.seed || []).filter((id) => activeH.includes(id));
+      const firstH = preferred[0] || activeH[0];
+      const secondH = preferred[1] || activeH.find((id) => id !== firstH);
       const seedPool = ['user_cell'];
-      if (activeH[0]) seedPool.push(activeH[0]);
+      if (firstH) seedPool.push(firstH);
       seedPool.push('user_wifi');
-      if (activeH[1]) seedPool.push(activeH[1]);
+      if (secondH) seedPool.push(secondH);
 
       seedPool.forEach((id, i) => {
         this.actors.push(this.createActor(id, 62 + i * 160, false));
@@ -1070,7 +1424,7 @@ export class ArcadeFiltrationStage {
       this.setAttackPreset('weak');
       return;
     }
-    this.stack = { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false };
+    this.stack = { radar: 'off', shield: 'sms', door: 'sms_open', helpDesk: false, pushMatch: false };
     this.defendStacks[this.track] = { ...this.stack };
     this.mysteryRevealed = true;
     this.reset(true);
@@ -1082,7 +1436,7 @@ export class ArcadeFiltrationStage {
     const meta = roster.find((c) => c.id === charId) || roster[0];
     const seq = this.spawnSeq++;
     const laneJitter = seq % 2 === 0 ? -12 : 12;
-    const baseSpeed = charId === 'esim_swap' || charId === 'pumper' ? 1.24 : boosted ? 1.18 : 1.02;
+    const baseSpeed = charId === 'esim_swap' || charId === 'pumper' || meta.fast ? 1.24 : boosted ? 1.18 : 1.02;
 
     let highValueGood = false;
     let persona = null;
@@ -1153,7 +1507,7 @@ export class ArcadeFiltrationStage {
 
   // Single source of truth for scoring, Threat Matrix, and canvas routing
   getThreatEvaluation(charId) {
-    const { radar, shield, door, helpDesk } = this.stack;
+    const { radar, shield, door, helpDesk, pushMatch } = this.stack;
     const fullSignals = radar === 'insights' || radar === 'all';
 
     // SIM Swap / 5-Min eSIM Swap
@@ -1163,11 +1517,63 @@ export class ArcadeFiltrationStage {
       return { score: 0, status: 'breaching', gate: 'vault', reason: 'Slips past Gate 2 (turn on SIM Swap in 2A)' };
     }
 
+    // Port-Out Fraud: moves the whole number to a different carrier
+    if (charId === 'port_out') {
+      if (fullSignals) return { score: 1, status: 'blocked', gate: '2A', reason: radar === 'all' ? 'Caught at 1A port check' : 'Caught by 2A port & line-age checks' };
+      if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
+      if (radar === 'risk') return { score: 0.5, status: 'partial', gate: '2A', reason: 'SIM Swap Only misses some carrier ports (use Full Signals)' };
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Hops your number to another carrier (use Full Signals in 2A)' };
+    }
+
+    // SMS Code Intercept (SS7 / text-forwarding malware)
+    if (charId === 'otp_intercept') {
+      if (shield === 'sms' || shield === 'rcs') {
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Grabs the 6-digit code in transit (ditch SMS/RCS at Gate 1)' };
+      }
+      if (shield === 'silent_ip') {
+        if (door === 'ts43_step' || door === 'hard_lock') {
+          return { score: 1, status: 'blocked', gate: '2B', reason: 'No text on cell; Wi-Fi covered in 2B' };
+        }
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Wi-Fi fallback still sends a text code in 2B' };
+      }
+      // push, ts43, or passkeys
+      if (door === 'ts43_step' || door === 'hard_lock') {
+        return { score: 1, status: 'blocked', gate: '1', reason: 'No text code sent at Gate 1 or 2B' };
+      }
+      return { score: 0.5, status: 'partial', gate: '1', reason: 'Gate 1 sends no text, but 2B still falls back to SMS/RCS' };
+    }
+
+    // MFA Push Bombing (Push Fatigue)
+    if (charId === 'push_bomb') {
+      if (shield === 'push') {
+        if (pushMatch) return { score: 1, status: 'blocked', gate: '1', reason: 'Stopped by Number Matching in Gate 1' };
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Spams Push prompts until someone taps Approve (turn on Number Matching)' };
+      }
+      if (shield === 'passkeys') return { score: 1, status: 'blocked', gate: '1', reason: 'Passkey leaves no Push prompt to spam' };
+      if (shield === 'ts43') return { score: 1, status: 'blocked', gate: '1', reason: 'Silent SIM leaves no Push prompt to spam' };
+      return { score: 1, status: 'blocked', gate: '1', reason: 'No Push prompts to spam on this Gate 1 setup' };
+    }
+
+    // Password Spraying / Credential Stuffing: always stopped because Gate 1 always requires a 2nd step
+    if (charId === 'password_spray') {
+      return { score: 1, status: 'blocked', gate: '1', reason: 'Stopped at Gate 1 (2nd step beats a guessed password)' };
+    }
+    if (charId === 'cred_stuffing') {
+      return { score: 1, status: 'blocked', gate: '1', reason: 'Stopped at Gate 1 (2nd step beats a leaked password)' };
+    }
+
     // Help Desk Pretext
     if (charId === 'helpdesk') {
       if (helpDesk) return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by Mgr + 1h Pass' };
       if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
       return { score: 0, status: 'breaching', gate: 'vault', reason: 'Talks the help desk into a reset (fix in 2B)' };
+    }
+
+    // Security Q Reset (B2C Recovery Abuse)
+    if (charId === 'recovery_abuse') {
+      if (helpDesk) return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Carrier KYC + ID' };
+      if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Answers public security questions to reset (fix in 2B)' };
     }
 
     // Fake Remote IT Hire
@@ -1184,6 +1590,13 @@ export class ArcadeFiltrationStage {
       return { score: 0, status: 'breaching', gate: 'vault', reason: 'Own SIM passes every login (needs Full Signals in 2A)' };
     }
 
+    // SIM Farm Signups: real prepaid SIMs pass every possession check; needs Number Age + Line Type
+    if (charId === 'sim_farm') {
+      if (fullSignals) return { score: 1, status: 'blocked', gate: '2A', reason: 'Flagged by 2A Number Age + Line Type' };
+      if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Real prepaid SIMs pass every login (needs Full Signals in 2A)' };
+    }
+
     // Stolen Session: skips Gate 1 entirely, so only a re-check on risky moves helps.
     if (charId === 'session_hijack') {
       if (door === 'ts43_step') return { score: 1, status: 'blocked', gate: '2B', reason: '2B Silent SIM re-check on risky moves' };
@@ -1193,9 +1606,30 @@ export class ArcadeFiltrationStage {
       return { score: 0, status: 'breaching', gate: 'vault', reason: 'Skips login entirely (fix 2B Step-Up)' };
     }
 
+    // OAuth App Phish: victim signs into real SSO, grants a rogue app token; caught by 2B re-check on risky moves
+    if (charId === 'oauth_consent') {
+      if (door === 'ts43_step') return { score: 1, status: 'blocked', gate: '2B', reason: '2B Silent SIM re-check blocks rogue app moves' };
+      if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
+      if (door === 'rcs_check') return { score: 0.5, status: 'partial', gate: '2B', reason: '2B RCS slows rogue moves, but codes can still be phished' };
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Real login grants a rogue app token (add 2B Silent SIM)' };
+    }
+
+    // Business Email Scam (BEC): fake bank/wire change needs out-of-band callback + 2nd-gate verification
+    if (charId === 'bec') {
+      if (door === 'hard_lock') return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by 2B Hard Block' };
+      if (helpDesk && (door === 'ts43_step' || fullSignals)) {
+        return { score: 1, status: 'blocked', gate: '2B', reason: 'Stopped by Mgr Callback + 2nd-Gate check' };
+      }
+      if (helpDesk) return { score: 0.5, status: 'partial', gate: '2B', reason: 'Manager callback catches some; add 2B Silent SIM too' };
+      if (door === 'ts43_step' || fullSignals) {
+        return { score: 0.5, status: 'partial', gate: '2B', reason: '2nd Gate flags risky wires; turn on Mgr + 1h Pass in 2B' };
+      }
+      return { score: 0, status: 'breaching', gate: 'vault', reason: 'Fake wire email slips past with no callback or 2B check' };
+    }
+
     // SMS OTP Bot Farm
     if (charId === 'pumper') {
-      if (shield === 'silent_ip' || shield === 'ts43' || shield === 'passkeys') {
+      if (shield === 'push' || shield === 'silent_ip' || shield === 'ts43' || shield === 'passkeys') {
         return { score: 1, status: 'blocked', gate: '1', reason: 'Stopped at Gate 1 (no SMS sent)' };
       }
       if (fullSignals) return { score: 1, status: 'blocked', gate: '2A', reason: 'Cut by 2A Line Type check' };
@@ -1218,6 +1652,57 @@ export class ArcadeFiltrationStage {
       return { score: 0, status: 'breaching', gate: 'vault', reason: 'Hijacks open SMS recovery (fix in 2B)' };
     }
 
+    // MFA Bypass Phish Kit (AiTM reverse proxy): relays codes AND Push + Number Matching
+    if (charId === 'aitm_kit') {
+      if (shield === 'sms' || shield === 'rcs' || shield === 'push') {
+        if (door === 'ts43_step' || door === 'hard_lock') {
+          return { score: 0.5, status: 'partial', gate: '2B', reason: 'Kit relays Gate 1, but 2B re-check stops payouts & exports' };
+        }
+        return {
+          score: 0,
+          status: 'breaching',
+          gate: 'vault',
+          reason: shield === 'push' ? 'Live proxy relays your Push login and keeps the session' : 'Live proxy relays password and code to steal the session'
+        };
+      }
+      if (shield === 'silent_ip') {
+        if (door === 'ts43_step' || door === 'hard_lock') {
+          return { score: 1, status: 'blocked', gate: '2B', reason: 'Cell safe at Gate 1; Wi-Fi covered in 2B' };
+        }
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Wi-Fi fallback lets the kit relay a 2B reset code' };
+      }
+      // passkeys or ts43
+      if (door === 'ts43_step' || door === 'hard_lock') {
+        return { score: 1, status: 'blocked', gate: '1', reason: 'Blocked at Gate 1 and 2B (nothing to relay)' };
+      }
+      return { score: 0.5, status: 'partial', gate: '1', reason: 'Blocked at Gate 1, but 2B still exposes reset codes' };
+    }
+
+    // QR Code Phish (Quishing)
+    if (charId === 'quishing') {
+      if (shield === 'sms' || shield === 'rcs') {
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'QR opens a fake login that steals the 6-digit code' };
+      }
+      if (shield === 'push') {
+        if (pushMatch) return { score: 0.5, status: 'partial', gate: '1', reason: 'Number Matching slows QR fakes, but live pages relay it' };
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'QR page grabs the password and fires a Push prompt' };
+      }
+      if (shield === 'silent_ip') {
+        if (door === 'ts43_step' || door === 'hard_lock') {
+          return { score: 1, status: 'blocked', gate: '2B', reason: 'Cell safe at Gate 1; Wi-Fi covered in 2B' };
+        }
+        if (door === 'rcs_check') {
+          return { score: 0.5, status: 'partial', gate: '2B', reason: 'Wi-Fi fallback still sends a 6-digit RCS code' };
+        }
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Wi-Fi fallback hits open SMS reset in 2B' };
+      }
+      // passkeys or ts43
+      if (door === 'ts43_step' || door === 'hard_lock') {
+        return { score: 1, status: 'blocked', gate: '1', reason: 'Blocked at Gate 1 and 2B (no code to steal)' };
+      }
+      return { score: 0.5, status: 'partial', gate: '1', reason: 'Gate 1 stops the QR page, but 2B still sends codes' };
+    }
+
     // Live SMS Phisher / Fake Text Smisher
     if (charId === 'sms_phish' || charId === 'smisher') {
       if (shield === 'sms') {
@@ -1225,6 +1710,10 @@ export class ArcadeFiltrationStage {
       }
       if (shield === 'rcs') {
         return { score: 0.5, status: 'partial', gate: '1', reason: 'RCS cuts clicks, but live proxy still steals codes' };
+      }
+      if (shield === 'push') {
+        if (pushMatch) return { score: 0.5, status: 'partial', gate: '1', reason: 'Number Matching slows basic fakes, but live kits relay it' };
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Fake page grabs the password and triggers a Push tap' };
       }
       if (shield === 'silent_ip') {
         if (door === 'ts43_step' || door === 'hard_lock') {
@@ -1244,11 +1733,25 @@ export class ArcadeFiltrationStage {
 
     // AI Voice Clone
     if (charId === 'voice_clone') {
-      if (shield === 'sms' || shield === 'rcs') {
+      if (shield === 'sms' || shield === 'rcs' || (shield === 'push' && !pushMatch)) {
         if (radar === 'all') {
           return { score: 1, status: 'blocked', gate: '2A', reason: 'Flagged at 1A Call Alert (high cost)' };
         }
-        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Voice clone talks user into reading Gate 1 code' };
+        return {
+          score: 0,
+          status: 'breaching',
+          gate: 'vault',
+          reason: shield === 'push' ? 'Voice clone talks user into tapping Push Approve' : 'Voice clone talks user into reading Gate 1 code'
+        };
+      }
+      if (shield === 'push' && pushMatch) {
+        if (radar === 'all') {
+          return { score: 1, status: 'blocked', gate: '2A', reason: 'Flagged at 1A Call Alert (high cost)' };
+        }
+        if (fullSignals) {
+          return { score: 0.5, status: 'partial', gate: '2A', reason: 'Scam Signal helps at 2A, but a caller can still read out the push number' };
+        }
+        return { score: 0, status: 'breaching', gate: 'vault', reason: 'Voice clone reads out the push number and gets the approval' };
       }
       if (shield === 'silent_ip') {
         if (fullSignals || door === 'ts43_step' || door === 'hard_lock') {
@@ -1271,7 +1774,7 @@ export class ArcadeFiltrationStage {
   }
 
   buildDiagnostic(activeHackers, security, friction, spend, evaluations) {
-    const { radar, shield, door, helpDesk } = this.stack;
+    const { radar, shield, door, helpDesk, pushMatch } = this.stack;
     const isConsumer = this.track === 'consumer';
 
     if (this.mode === 'attack') {
@@ -1307,75 +1810,79 @@ export class ArcadeFiltrationStage {
     }
     if (door === 'hard_lock' && friction >= 45) {
       return isConsumer
-        ? 'Shopper Lockout: Hard Block in 2B blocks real customers during recovery. Switch 2B to Silent SIM.'
-        : 'Staff Lockout: Hard Block in 2B locks out real employees on resets. Switch 2B to Silent SIM.';
+        ? 'Shopper Lockout: Hard Block in 2B blocks real shoppers during recovery. Switch 2B to Silent SIM.'
+        : 'Staff Lockout: Hard Block in 2B locks out real staff on resets. Switch 2B to Silent SIM.';
     }
 
     const leaking = activeHackers.filter((id) => evaluations[id].score < 1);
     if (leaking.length === 0) {
       return isConsumer
-        ? 'Stack Hardened! Shoppers cruise through Gate 1 at high conversion while bots, eSIM swaps, and scam calls get stopped in Gate 2.'
-        : 'Stack Hardened! Free Passkeys cover routine logins while Full Signals and Manager Pass stop fake hires and help-desk pretexts.';
+        ? 'Stack Hardened! B2C shoppers cruise through Gate 1 at high conversion while bots, swaps, and scam calls get stopped in Gate 2.'
+        : 'Stack Hardened! Free Passkeys cover routine Workforce logins while Full Signals, Silent SIM step-up, and Manager Pass shut down the side doors.';
+    }
+
+    if (shield === 'push' && !pushMatch && leaking.includes('push_bomb')) {
+      return 'Push Fatigue Gap: Plain Push Approve gets spammed until someone taps yes. Turn on Number Matching in Gate 1, or upgrade to Passkey / Silent SIM.';
     }
 
     if (leaking.length === 1 && leaking[0] === 'session_hijack') {
       return '1 gap left: a Stolen Session skips the login entirely. Set 2B Step-Up to Silent SIM so risky moves get re-checked.';
     }
 
-    if (shield === 'sms' && (leaking.includes('sms_phish') || leaking.includes('smisher') || leaking.includes('voice_clone'))) {
+    if (shield === 'sms' && (leaking.includes('sms_phish') || leaking.includes('smisher') || leaking.includes('voice_clone') || leaking.includes('quishing'))) {
       return isConsumer
-        ? 'Gate 1 Leak: Plain SMS codes get phished and pumped by bots. Upgrade Gate 1 Login to Silent SIM (TS.43).'
-        : 'Gate 1 Leak: Plain SMS codes get phished right at front login. Upgrade Gate 1 Login to Passkey or Silent SIM.';
+        ? 'Gate 1 Leak: Plain SMS codes get phished, intercepted, and pumped by bots. Upgrade Gate 1 Login to Silent SIM (TS.43).'
+        : 'Gate 1 Leak: Plain SMS codes get phished and intercepted right at front login. Upgrade Gate 1 Login to Passkey or Silent SIM.';
     }
 
     if (!isConsumer) {
       if (leaking.length === 1 && leaking[0] === 'helpdesk' && !helpDesk) {
         return '1 gap left: Help Desk Pretext talks its way past easy security questions. Open Step-Up (2B) and flip Lost-Phone Desk to Mgr + 1h Pass.';
       }
+      if (shield === 'push' && pushMatch && (leaking.includes('aitm_kit') || leaking.includes('sms_phish'))) {
+        return 'Live Proxy Gap: Number Matching stops Push Bombing, but live phishing kits still relay it. Move Gate 1 to Passkey or Silent SIM.';
+      }
       if (leaking.includes('fake_hire') && radar !== 'insights' && radar !== 'all') {
-        return 'Fake Hire Bypass: Passkeys and SIM-Swap-Only miss fake remote hires. Set 2A Signals to Full Signals.';
+        return 'Fake Hire Bypass: Passkeys and SIM-Swap-Only miss fake remote hires and port-outs. Set 2A Signals to Full Signals.';
       }
       if ((shield === 'passkeys' || shield === 'ts43') && (door === 'sms_open' || door === 'rcs_check')) {
-        return '2nd-Gate Leak: Gate 1 stops phishing, but attackers drop to 2B and exploit SMS/RCS resets. Set 2B Step-Up to Silent SIM.';
+        return '2nd-Gate Leak: Gate 1 stops phishing, but attackers drop to 2B and exploit SMS/RCS resets and stolen tokens. Set 2B Step-Up to Silent SIM.';
       }
-      if (radar === 'off' && leaking.includes('sim_swap')) {
-        return 'SIM-Swap Gap: Carrier SIM Swap walks straight past Gate 2A. Turn on SIM Swap or Full Signals in 2A.';
+      if (radar === 'off' && (leaking.includes('sim_swap') || leaking.includes('port_out'))) {
+        return 'SIM & Port-Out Gap: Carrier swaps and port-outs walk straight past Gate 2A. Turn on Full Signals in 2A.';
       }
-      if (leaking.includes('helpdesk') && !helpDesk) {
-        return 'Help-Desk Gap: Easy security questions let social engineers bypass login. Flip Lost-Phone Desk to Mgr + 1h Pass in 2B.';
+      if ((leaking.includes('helpdesk') || leaking.includes('bec')) && !helpDesk) {
+        return 'Callback Gap: Easy security questions and fake wire emails slip past without a real callback. Flip Lost-Phone Desk to Mgr + 1h Pass in 2B.';
       }
-      if (leaking.includes('session_hijack')) {
-        return 'Stolen Session Gap: Passkeys guard the login, but a stolen session skips it. Set 2B Step-Up to Silent SIM.';
+      if (leaking.includes('session_hijack') || leaking.includes('oauth_consent')) {
+        return 'Session & Token Gap: Stolen cookies and rogue OAuth apps skip Gate 1 completely. Set 2B Step-Up to Silent SIM.';
       }
     } else {
-      if (leaking.length === 1 && leaking[0] === 'fakeid' && !helpDesk) {
-        return '1 gap left: Recycled Phone ID slips through SMS resets. Open Step-Up (2B) and flip Lost-Phone Recovery to Carrier KYC + ID.';
+      if ((leaking.length <= 2) && (leaking.includes('fakeid') || leaking.includes('recovery_abuse')) && !helpDesk) {
+        return 'Recovery Gap: Recycled numbers and security questions hijack resets. Open Step-Up (2B) and flip Lost-Phone Recovery to Carrier KYC + ID.';
       }
       if (leaking.includes('pumper') && (shield === 'sms' || shield === 'rcs')) {
         return 'SMS Pumping Spike: Bots are draining your OTP budget. Switch Gate 1 to Silent SIM or Cell IP, or enable Full Signals.';
       }
       if (leaking.includes('scamcall') && radar !== 'insights' && radar !== 'all') {
-        return 'Live Call Scam Gap: Fake Bank Caller coaches real customers live. Set 2A Signals to Full Signals (Scam Signal).';
+        return 'Live Call Scam Gap: Fake Bank Caller coaches real shoppers live. Set 2A Signals to Full Signals (Scam Signal).';
       }
-      if (radar === 'off' && leaking.includes('esim_swap')) {
-        return 'eSIM Gap: 5-Min eSIM Swap walks straight through Gate 2A. Turn on SIM Swap or Full Signals in 2A.';
+      if (radar === 'off' && (leaking.includes('esim_swap') || leaking.includes('port_out'))) {
+        return 'Carrier Swap Gap: eSIM swaps and port-outs walk straight through Gate 2A. Turn on Full Signals in 2A.';
       }
-      if (leaking.includes('synthetic') && radar !== 'insights' && radar !== 'all') {
-        return 'Synthetic ID Gap: A fake person with a real SIM passes every login check. Set 2A Signals to Full Signals (KYC Match).';
-      }
-      if (leaking.includes('fakeid') && !helpDesk) {
-        return 'Recovery Gap: Recycled numbers hijack SMS resets. Flip Lost-Phone Recovery to Carrier KYC + ID in 2B.';
+      if ((leaking.includes('synthetic') || leaking.includes('sim_farm')) && radar !== 'insights' && radar !== 'all') {
+        return 'Fake Identity Gap: Synthetic IDs and SIM farms own real SIMs, so login checks pass. Set 2A Signals to Full Signals (KYC + Number Age).';
       }
       if (leaking.includes('session_hijack')) {
         return 'Stolen Session Gap: A stolen session skips signup and login. Set 2B Step-Up to Silent SIM so payouts get re-checked.';
       }
     }
 
-    return `${leaking.length} active threat${leaking.length === 1 ? '' : 's'} still getting through. Check the Threat Status strip below to see which gate to tighten.`;
+    return `${leaking.length} active threat${leaking.length === 1 ? '' : 's'} still getting through. Check the Attackers list below to see which gate to tighten.`;
   }
 
   computeScores() {
-    const { radar, shield, door, helpDesk } = this.stack;
+    const { radar, shield, door, helpDesk, pushMatch } = this.stack;
     const isConsumer = this.track === 'consumer';
     const cfg = this.getTrackConfig();
     const activeHackers = this.getActiveHackerIds();
@@ -1404,7 +1911,7 @@ export class ArcadeFiltrationStage {
         ? 'Every attacker is turned off. Turn at least 1 on to measure defense.'
         : `${fullyBlocked} of ${activeHackers.length} active threats fully blocked (${blockedScore % 1 === 0 ? blockedScore : blockedScore.toFixed(1)} weighted score). Caveat: real-world results depend on carrier coverage and endpoint hygiene.`;
 
-    // User friction (Workforce) or Signup Conversion (Consumer)
+    // User friction (Workforce) or Signup Conversion (B2C)
     let friction;
     if (isConsumer) {
       friction =
@@ -1416,10 +1923,12 @@ export class ArcadeFiltrationStage {
               ? 16
               : shield === 'sms'
                 ? 24
-                : 44; // Mandatory Passkey Only cliff on new B2C signups
+                : shield === 'push'
+                  ? (pushMatch ? 30 : 28) // Needs the mobile app already installed
+                  : 44; // Mandatory Passkey Only cliff on new B2C signups
       if (radar === 'risk') friction += 1;
       else if (radar === 'insights') friction += 2;
-      else if (radar === 'all') friction += 3; // Silent server-side check adds minor latency, not heavy UX friction
+      else if (radar === 'all') friction += 3;
 
       if (door === 'rcs_check') friction += 2;
       else if (door === 'ts43_step') friction += 1;
@@ -1435,9 +1944,11 @@ export class ArcadeFiltrationStage {
             ? 9
             : shield === 'silent_ip'
               ? 14
-              : shield === 'rcs'
-                ? 24
-                : 32;
+              : shield === 'push'
+                ? (pushMatch ? 19 : 16)
+                : shield === 'rcs'
+                  ? 24
+                  : 32;
 
       if (radar === 'risk') friction += 1;
       else if (radar === 'insights') friction += 2;
@@ -1466,7 +1977,9 @@ export class ArcadeFiltrationStage {
       } else if (conversion < 82) {
         frictionLabel = 'Med';
         frictionTone = 'warn';
-        frictionDetail = 'Typing 6-digit SMS or RCS codes adds signup drop-off compared to silent SIM checks.';
+        frictionDetail = shield === 'push'
+          ? 'Push prompts only work for shoppers who already installed your app, so new signups hit extra steps.'
+          : 'Typing 6-digit SMS or RCS codes adds signup drop-off compared to silent SIM checks.';
       } else {
         frictionLabel = 'High';
         frictionTone = 'ok';
@@ -1476,15 +1989,19 @@ export class ArcadeFiltrationStage {
       if (friction >= 55) {
         frictionLabel = 'High';
         frictionTone = 'danger';
-        frictionDetail = 'Hard Block in Gate 2B locks out real employees during Wi-Fi fallbacks and lost-phone resets.';
+        frictionDetail = 'Hard Block in Gate 2B locks out real staff during Wi-Fi fallbacks and lost-phone resets.';
       } else if (friction >= 24) {
         frictionLabel = 'Med';
         frictionTone = 'warn';
-        frictionDetail = 'Routine 6-digit SMS or RCS codes slow employees down on every login.';
+        frictionDetail = 'Routine 6-digit SMS or RCS codes slow staff down on every login.';
       } else {
         frictionLabel = 'Low';
         frictionTone = 'ok';
-        frictionDetail = 'Fast biometric or silent login for routine work; extra checks only fire on risk or recovery.';
+        frictionDetail = shield === 'push'
+          ? (pushMatch
+            ? 'Push with Number Matching is quick for staff, though live phishing kits can still relay it.'
+            : 'Push Approve is fast for staff, but blind taps invite Push Bombing.')
+          : 'Fast biometric or silent login for routine work; extra checks only fire on risk or recovery.';
       }
     }
 
@@ -1492,13 +2009,15 @@ export class ArcadeFiltrationStage {
     let spend =
       shield === 'passkeys'
         ? 0
-        : shield === 'sms'
-          ? 20
-          : shield === 'rcs'
-            ? 24
-            : shield === 'silent_ip'
-              ? 30
-              : 38;
+        : shield === 'push'
+          ? 6
+          : shield === 'sms'
+            ? 20
+            : shield === 'rcs'
+              ? 24
+              : shield === 'silent_ip'
+                ? 30
+                : 38;
 
     if (radar === 'risk') spend += 12;
     else if (radar === 'insights') spend += 18;
@@ -1511,7 +2030,7 @@ export class ArcadeFiltrationStage {
 
     if (helpDesk) spend += 3;
 
-    // Unstopped SMS OTP Bot Farm visibly spikes Consumer messaging cost into High!
+    // Unstopped SMS OTP Bot Farm visibly spikes B2C messaging cost into High!
     const pumpingActive = isConsumer && activeHackers.includes('pumper') && evaluations.pumper.score < 1;
     if (pumpingActive) {
       spend += 54;
@@ -1521,7 +2040,8 @@ export class ArcadeFiltrationStage {
     // Describe the stack that is actually on screen, never a stack the player is not running
     const loginCost = {
       passkeys: 'Passkeys cost $0 per login (rollout and hardware keys still cost money)',
-      sms: 'Every login pays for an SMS text',
+      push: 'Push prompts cost near $0 per login',
+      sms: 'Every login pays for a text',
       rcs: 'Every login pays for an RCS message',
       silent_ip: 'Every login pays for a Cell IP check',
       ts43: 'Every login pays for a Silent SIM check'
@@ -1581,7 +2101,8 @@ export class ArcadeFiltrationStage {
           p.stack.radar === radar &&
           p.stack.shield === shield &&
           p.stack.door === door &&
-          Boolean(p.stack.helpDesk) === Boolean(helpDesk)
+          Boolean(p.stack.helpDesk) === Boolean(helpDesk) &&
+          (shield !== 'push' || Boolean(p.stack.pushMatch) === Boolean(pushMatch))
       )?.id || null;
 
     return {
@@ -1673,7 +2194,7 @@ export class ArcadeFiltrationStage {
 
   step(dt = 1) {
     if (!this.running) return;
-    const { radar, shield, door, helpDesk } = this.stack;
+    const { radar, shield, door, helpDesk, pushMatch } = this.stack;
     const fullSignals = radar === 'insights' || radar === 'all';
     const isConsumer = this.track === 'consumer';
     const speedScale = this.reducedMotion ? 0.55 : 1;
@@ -1708,11 +2229,12 @@ export class ArcadeFiltrationStage {
       a.x += a.vx * speedScale * dt;
       a.y += (a.targetY - a.y) * Math.min(1, 0.11 * dt);
 
-      // 0. Early side-door duck into 2nd Gate (Help Desk Pretext / Recycled Phone ID)
-      if (!a.inStepUpLane && (a.id === 'helpdesk' || a.id === 'fakeid') && a.x >= 165) {
+      // 0. Early side-door duck into 2nd Gate (Help Desk Pretext / Recycled Phone ID / Security Qs / BEC)
+      if (!a.inStepUpLane && (a.id === 'helpdesk' || a.id === 'fakeid' || a.meta.sideDoor) && a.x >= 165) {
         a.passedFrontSim = true;
         a.passedGate1 = true;
-        this.routeToSecondGate(a, a.id === 'helpdesk' ? 'Calls Help Desk' : 'Recycled #', PAL.amber);
+        const label = a.meta.sideDoor || (a.id === 'helpdesk' ? 'Calls Help Desk' : 'Recycled #');
+        this.routeToSecondGate(a, label, PAL.amber);
         continue;
       }
 
@@ -1720,7 +2242,15 @@ export class ArcadeFiltrationStage {
       if (!a.passedFrontSim && a.x >= 190 && !a.inStepUpLane) {
         a.passedFrontSim = true;
         if (radar === 'all') {
-          if (a.id === 'sim_swap' || a.id === 'esim_swap') {
+          if (a.meta.generic) {
+            const ev = this.getThreatEvaluation(a.id);
+            const blockedNow = ev.score >= 1 || (ev.score === 0.5 && a.seq % 2 === 0);
+            if (ev.gate === '2A' && blockedNow) {
+              const msg = a.id === 'port_out' ? 'Port Flagged' : a.id === 'sim_farm' ? 'SIM Farm Cut' : 'Signals Cut';
+              this.zapActor(a, msg, PAL.amber, 185, 120);
+              continue;
+            }
+          } else if (a.id === 'sim_swap' || a.id === 'esim_swap') {
             this.zapActor(a, 'SIM Blocked', PAL.amber, 185, 120);
             continue;
           } else if (a.id === 'fake_hire' || a.id === 'synthetic' || a.id === 'pumper' || a.id === 'scamcall' || a.id === 'voice_clone') {
@@ -1758,9 +2288,55 @@ export class ArcadeFiltrationStage {
           continue;
         }
 
+        // Generic v34 attackers: routed straight from getThreatEvaluation so board and score always agree
+        if (a.meta.generic) {
+          const ev = this.getThreatEvaluation(a.id);
+          const blockedNow = ev.score >= 1 || (ev.score === 0.5 && a.seq % 2 === 0);
+          if (ev.gate === '1' && blockedNow) {
+            let pop = 'Gate 1 Stop';
+            if (a.id === 'password_spray' || a.id === 'cred_stuffing') pop = '2nd Step Stop';
+            else if (a.id === 'push_bomb') pop = shield === 'push' ? 'Num Match Stop' : 'No Push Prompt';
+            else if (a.id === 'otp_intercept') pop = 'No SMS Sent';
+            else if (a.id === 'aitm_kit' || a.id === 'quishing') {
+              pop = shield === 'passkeys' ? 'Passkey Stop' : shield === 'ts43' ? 'Silent SIM Stop' : 'Num Match Stop';
+            }
+            this.zapActor(a, pop, PAL.green, 335, a.y);
+            continue;
+          }
+          const needsGate2 =
+            ev.gate === '2A' ||
+            ev.gate === '2B' ||
+            a.id === 'port_out' ||
+            a.id === 'sim_farm' ||
+            a.id === 'oauth_consent' ||
+            a.id === 'bec' ||
+            (shield === 'silent_ip' && (a.id === 'aitm_kit' || a.id === 'quishing' || a.id === 'otp_intercept')) ||
+            (ev.gate === '1' && !blockedNow);
+          if (needsGate2) {
+            let callout = 'To 2nd Gate';
+            if (a.id === 'port_out') callout = 'Ported #';
+            else if (a.id === 'sim_farm') callout = 'Real SIMs';
+            else if (a.id === 'oauth_consent') callout = 'App Token';
+            else if (a.id === 'aitm_kit') callout = ev.gate === '2B' ? 'Relayed Login' : 'Tries 2B Reset';
+            else if (a.id === 'quishing') callout = shield === 'silent_ip' ? 'Wi-Fi Step-Up' : 'Tries 2B Reset';
+            else if (a.id === 'otp_intercept') callout = '2B SMS Reset';
+            this.routeToSecondGate(a, callout, PAL.amber);
+            continue;
+          }
+          // Breaches straight through Gate 1 on Express Lane
+          a.targetY = 118;
+          let leakPop = 'Slipped Gate 1!';
+          if (a.id === 'push_bomb') leakPop = 'Push Approved!';
+          else if (a.id === 'aitm_kit') leakPop = 'Relayed Login!';
+          else if (a.id === 'quishing') leakPop = 'QR Phished!';
+          else if (a.id === 'otp_intercept') leakPop = 'SMS Grabbed!';
+          this.addPop(a.x, a.y - 36, leakPop, PAL.red);
+          continue;
+        }
+
         // Consumer SMS OTP Bots
         if (a.id === 'pumper') {
-          if (shield === 'silent_ip' || shield === 'ts43' || shield === 'passkeys') {
+          if (shield === 'push' || shield === 'silent_ip' || shield === 'ts43' || shield === 'passkeys') {
             this.zapActor(a, 'No SMS to Pump', PAL.green, 335, a.y);
           } else {
             this.routeToSecondGate(a, 'Pumps OTP $$$', PAL.red);
@@ -1801,7 +2377,6 @@ export class ArcadeFiltrationStage {
         // Live SMS Phisher / Fake Text Smisher (aligned 100% with getThreatEvaluation!)
         if (a.id === 'sms_phish' || a.id === 'smisher') {
           if (shield === 'sms') {
-            // Steals 6-digit SMS right at Gate 1 and walks Express Lane into Vault!
             a.targetY = 118;
             this.addPop(a.x, a.y - 36, 'Phished SMS!', PAL.red);
             continue;
@@ -1812,6 +2387,15 @@ export class ArcadeFiltrationStage {
             } else {
               a.targetY = 118;
               this.addPop(a.x, a.y - 36, 'Phished Code', PAL.red);
+            }
+            continue;
+          }
+          if (shield === 'push') {
+            if (pushMatch && a.seq % 2 === 0) {
+              this.zapActor(a, 'Num Match Stop', PAL.green, 335, a.y);
+            } else {
+              a.targetY = 118;
+              this.addPop(a.x, a.y - 36, pushMatch ? 'Relayed Push!' : 'Push Phished!', PAL.red);
             }
             continue;
           }
@@ -1832,9 +2416,18 @@ export class ArcadeFiltrationStage {
 
         // AI Voice Clone (aligned 100% with getThreatEvaluation!)
         if (a.id === 'voice_clone') {
-          if (shield === 'sms' || shield === 'rcs') {
+          if (shield === 'sms' || shield === 'rcs' || (shield === 'push' && !pushMatch)) {
             a.targetY = 118;
-            this.addPop(a.x, a.y - 36, 'Read Code Aloud', PAL.red);
+            this.addPop(a.x, a.y - 36, shield === 'push' ? 'Coached Push!' : 'Read Code Aloud', PAL.red);
+            continue;
+          }
+          if (shield === 'push' && pushMatch) {
+            if (fullSignals) {
+              this.routeToSecondGate(a, 'Live Call Risk', PAL.amber);
+            } else {
+              a.targetY = 118;
+              this.addPop(a.x, a.y - 36, 'Read Push #!', PAL.red);
+            }
             continue;
           }
           if (shield === 'silent_ip') {
@@ -1856,31 +2449,46 @@ export class ArcadeFiltrationStage {
       // 2A. 2nd Gate Checkpoint A (x = 575): Carrier Signals Radar
       if (a.inStepUpLane && !a.passedStepSim && a.x >= 566) {
         a.passedStepSim = true;
-        if (radar !== 'off' && (a.id === 'sim_swap' || a.id === 'esim_swap')) {
-          this.zapActor(a, a.id === 'esim_swap' ? 'eSIM Caught' : 'SIM Swap Caught', PAL.green, 575, 268);
-          continue;
-        }
-        if (fullSignals) {
-          if (a.id === 'fake_hire' || a.id === 'synthetic') {
-            this.zapActor(a, a.id === 'synthetic' ? 'KYC Mismatch' : 'KYC / Loc Flag', PAL.green, 575, 268);
+        if (a.meta.generic) {
+          const ev = this.getThreatEvaluation(a.id);
+          const blockedNow = ev.score >= 1 || (ev.score === 0.5 && a.seq % 2 === 0);
+          if (ev.gate === '2A' && blockedNow) {
+            const msg = a.id === 'port_out' ? 'Port Caught' : a.id === 'sim_farm' ? 'SIM Farm Flag' : 'Signals Stop';
+            this.zapActor(a, msg, PAL.green, 575, 268);
             continue;
           }
-          // Location only matters when 2B has no re-check of its own, so the popup matches the scored reason
-          if (a.id === 'session_hijack' && a.seq % 2 === 0 && door === 'sms_open') {
-            this.zapActor(a, 'Wrong Location', PAL.green, 575, 268);
+        } else {
+          if (radar !== 'off' && (a.id === 'sim_swap' || a.id === 'esim_swap')) {
+            this.zapActor(a, a.id === 'esim_swap' ? 'eSIM Caught' : 'SIM Swap Caught', PAL.green, 575, 268);
             continue;
           }
-          if (a.id === 'voice_clone' || a.id === 'scamcall') {
-            this.zapActor(a, 'Live Call Alert', PAL.green, 575, 268);
-            continue;
-          }
-          if (a.id === 'pumper') {
-            this.zapActor(a, 'VoIP Bot Cut', PAL.green, 575, 268);
-            continue;
-          }
-          if (a.id === 'fakeid' && !helpDesk && a.seq % 2 === 0) {
-            this.zapActor(a, 'Recycled # Flag', PAL.green, 575, 268);
-            continue;
+          if (fullSignals) {
+            if (a.id === 'fake_hire' || a.id === 'synthetic') {
+              this.zapActor(a, a.id === 'synthetic' ? 'KYC Mismatch' : 'KYC / Loc Flag', PAL.green, 575, 268);
+              continue;
+            }
+            // Location only matters when 2B has no re-check of its own, so the popup matches the scored reason
+            if (a.id === 'session_hijack' && a.seq % 2 === 0 && door === 'sms_open') {
+              this.zapActor(a, 'Wrong Location', PAL.green, 575, 268);
+              continue;
+            }
+            if (a.id === 'voice_clone' && shield === 'push' && pushMatch) {
+              if (a.seq % 2 === 0) {
+                this.zapActor(a, 'Live Call Alert', PAL.green, 575, 268);
+                continue;
+              }
+            } else if (a.id === 'voice_clone' || a.id === 'scamcall') {
+              this.zapActor(a, 'Live Call Alert', PAL.green, 575, 268);
+              continue;
+            }
+            if (a.id === 'pumper') {
+              this.zapActor(a, 'VoIP Bot Cut', PAL.green, 575, 268);
+              continue;
+            }
+            if (a.id === 'fakeid' && !helpDesk && a.seq % 2 === 0) {
+              this.zapActor(a, 'Recycled # Flag', PAL.green, 575, 268);
+              continue;
+            }
           }
         }
       }
@@ -1903,6 +2511,29 @@ export class ArcadeFiltrationStage {
         } else {
           if (door === 'hard_lock') {
             this.zapActor(a, 'Hard Blocked', PAL.cyan, 740, a.y);
+            continue;
+          }
+          if (a.meta.generic) {
+            const ev = this.getThreatEvaluation(a.id);
+            const blockedNow = ev.score >= 1 || (ev.score === 0.5 && a.seq % 2 === 0);
+            if (ev.gate === '2B' && blockedNow) {
+              let pop = 'Step-Up Stop';
+              if (a.id === 'recovery_abuse') pop = 'KYC + ID Stop';
+              else if (a.id === 'oauth_consent') pop = door === 'ts43_step' ? 'SIM Re-Check' : 'RCS Check';
+              else if (a.id === 'bec') pop = helpDesk ? 'Mgr Callback' : '2B Wire Stop';
+              else if (a.id === 'aitm_kit' || a.id === 'quishing' || a.id === 'otp_intercept') pop = 'Silent SIM Stop';
+              this.zapActor(a, pop, PAL.green, 740, a.y);
+              continue;
+            }
+            let leakPop = 'Slipped 2B';
+            if (a.id === 'port_out') leakPop = 'No Port Check';
+            else if (a.id === 'sim_farm') leakPop = 'Prepaid SIMs';
+            else if (a.id === 'recovery_abuse') leakPop = 'Security Qs!';
+            else if (a.id === 'oauth_consent') leakPop = 'Rogue Token!';
+            else if (a.id === 'bec') leakPop = 'Fake Wire!';
+            else if (a.id === 'otp_intercept') leakPop = 'SMS Reset!';
+            else if (a.id === 'aitm_kit' || a.id === 'quishing') leakPop = 'Reset Bypassed';
+            this.addPop(a.x, a.y - 36, leakPop, PAL.red);
             continue;
           }
           if (a.id === 'sim_swap' || a.id === 'esim_swap') {
@@ -1948,11 +2579,11 @@ export class ArcadeFiltrationStage {
               this.addPop(a.x, a.y - 36, 'Reset Bypassed', PAL.red);
             }
           } else if (a.id === 'voice_clone') {
-            if (door === 'ts43_step') {
+            if (door === 'ts43_step' && shield !== 'push') {
               this.zapActor(a, 'Silent SIM Stop', PAL.green, 740, a.y);
               continue;
             } else {
-              this.addPop(a.x, a.y - 36, 'Code Read Aloud', PAL.red);
+              this.addPop(a.x, a.y - 36, shield === 'push' ? 'Read Push #!' : 'Code Read Aloud', PAL.red);
             }
           }
         }
@@ -2182,7 +2813,7 @@ export class ArcadeFiltrationStage {
       return;
     }
 
-    const { radar, shield, door, helpDesk } = this.stack;
+    const { radar, shield, door, helpDesk, pushMatch } = this.stack;
 
     if (this.mode === 'defend' && this.focusSlot) {
       ctx.save();
@@ -2191,9 +2822,9 @@ export class ArcadeFiltrationStage {
       ctx.lineWidth = 2.4;
       ctx.setLineDash([6, 4]);
       if (this.focusSlot === 'shield') {
-        // Taller on phones so the bigger gate name never touches the dashed edge
-        if (this.compact) { ctx.beginPath(); ctx.roundRect(272, 21, 126, 161, 10); ctx.fill(); ctx.stroke(); }
-        else { ctx.beginPath(); ctx.roundRect(276, 30, 118, 152, 10); ctx.fill(); ctx.stroke(); }
+        // Wide enough for PASSKEY ONLY / PUSH APPROVE without touching the dashed edge
+        if (this.compact) { ctx.beginPath(); ctx.roundRect(250, 21, 170, 161, 10); ctx.fill(); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.roundRect(252, 30, 166, 152, 10); ctx.fill(); ctx.stroke(); }
       } else if (this.focusSlot === 'radar') {
         if (radar === 'all') {
           ctx.beginPath(); ctx.roundRect(96, 30, 168, 144, 10); ctx.fill(); ctx.stroke();
@@ -2211,6 +2842,12 @@ export class ArcadeFiltrationStage {
     if (shield === 'passkeys') { col = isConsumer ? PAL.amber : PAL.cyan; beams = 3; dash = false; name = isConsumer ? 'PASSKEY ONLY' : 'PASSKEYS'; }
     else if (shield === 'ts43') { col = PAL.green; beams = 3; dash = false; name = 'SILENT SIM'; }
     else if (shield === 'silent_ip') { col = PAL.amber; beams = 2; dash = true; name = 'CELL IP'; }
+    else if (shield === 'push') {
+      col = pushMatch ? PAL.amber : PAL.red;
+      beams = pushMatch ? 2 : 1;
+      dash = true;
+      name = this.compact ? (pushMatch ? 'PUSH MATCH' : 'PUSH') : (pushMatch ? 'PUSH + MATCH' : 'PUSH APPROVE');
+    }
     else if (shield === 'rcs') { col = PAL.amber; beams = 2; dash = true; name = 'RCS CODE'; }
 
     ctx.fillStyle = PAL.wallTop;
@@ -2674,6 +3311,86 @@ export class ArcadeFiltrationStage {
         ctx.fillRect(x + 10, y - 10 + bob, 12, 10);
         ctx.fillStyle = PAL.red;
         ctx.fillRect(x + 12, y - 8 + bob, 4, 4);
+      } else if (a.meta.sprite) {
+        const sp = a.meta.sprite;
+        const acc = a.meta.accent || PAL.amber;
+        ctx.fillStyle = sp.body;
+        ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
+        ctx.fillStyle = sp.visor;
+        ctx.fillRect(x - 11, y - 7 + bob, 22, 3);
+        ctx.fillStyle = sp.head;
+        ctx.beginPath(); ctx.arc(x, y - 14.5 + bob, 9.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sp.visor;
+        ctx.fillRect(x - 5.5, y - 17 + bob, 13, 4);
+        ctx.fillStyle = PAL.white;
+        ctx.fillRect(x - 2, y - 16 + bob, 2.5, 2);
+        ctx.fillRect(x + 3.5, y - 16 + bob, 2.5, 2);
+        if (sp.prop === 'bell') {
+          ctx.fillStyle = acc;
+          ctx.beginPath(); ctx.arc(x + 15, y - 6 + bob, 5, Math.PI, 0); ctx.lineTo(x + 21, y + 1 + bob); ctx.lineTo(x + 9, y + 1 + bob); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = sp.visor;
+          ctx.beginPath(); ctx.arc(x + 15, y + 2.5 + bob, 2, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.prop === 'list') {
+          ctx.fillStyle = PAL.white;
+          ctx.fillRect(x + 11, y - 10 + bob, 10, 12);
+          ctx.fillStyle = acc;
+          ctx.fillRect(x + 13, y - 8 + bob, 6, 2);
+          ctx.fillRect(x + 13, y - 4.5 + bob, 5, 2);
+          ctx.fillRect(x + 13, y - 1 + bob, 6, 2);
+        } else if (sp.prop === 'hook') {
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(x + 15, y - 13 + bob); ctx.lineTo(x + 15, y - 1 + bob); ctx.arc(x + 18, y - 1 + bob, 3.2, Math.PI, 0, true); ctx.stroke();
+        } else if (sp.prop === 'qr') {
+          ctx.fillStyle = PAL.white;
+          ctx.fillRect(x + 11, y - 10 + bob, 11, 11);
+          ctx.fillStyle = '#090e14';
+          ctx.fillRect(x + 12.5, y - 8.5 + bob, 3, 3);
+          ctx.fillRect(x + 17.5, y - 8.5 + bob, 3, 3);
+          ctx.fillRect(x + 12.5, y - 3.5 + bob, 3, 3);
+          ctx.fillRect(x + 17.5, y - 3.5 + bob, 2, 2);
+        } else if (sp.prop === 'tower') {
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 12, y + 3 + bob); ctx.lineTo(x + 16, y - 11 + bob); ctx.lineTo(x + 20, y + 3 + bob); ctx.stroke();
+          ctx.fillStyle = sp.visor;
+          ctx.beginPath(); ctx.arc(x + 16, y - 12 + bob, 2.4, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.prop === 'antenna') {
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 15, y + 2 + bob); ctx.lineTo(x + 15, y - 11 + bob); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x + 15, y - 10 + bob, 4.5, -0.8, 0.8); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x + 15, y - 10 + bob, 4.5, Math.PI - 0.8, Math.PI + 0.8); ctx.stroke();
+        } else if (sp.prop === 'question') {
+          ctx.fillStyle = acc;
+          ctx.beginPath(); ctx.arc(x + 16, y - 5 + bob, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1b0b12';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('?', x + 16, y - 1 + bob);
+        } else if (sp.prop === 'rack') {
+          ctx.fillStyle = '#161b26';
+          ctx.fillRect(x + 11, y - 11 + bob, 10, 14);
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(x + 11, y - 11 + bob, 10, 14);
+          ctx.fillStyle = acc;
+          ctx.fillRect(x + 13, y - 8 + bob, 6, 2);
+          ctx.fillRect(x + 13, y - 4 + bob, 6, 2);
+          ctx.fillRect(x + 13, y + 0 + bob, 6, 2);
+        } else if (sp.prop === 'badge') {
+          ctx.fillStyle = acc;
+          ctx.beginPath(); ctx.arc(x + 16, y - 4 + bob, 5.8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#0b1829';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(x + 13.5, y - 4 + bob); ctx.lineTo(x + 15.4, y - 2 + bob); ctx.lineTo(x + 19, y - 6.5 + bob); ctx.stroke();
+        } else if (sp.prop === 'mail') {
+          ctx.fillStyle = PAL.white;
+          ctx.fillRect(x + 10, y - 8 + bob, 12, 9);
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x + 10, y - 8 + bob); ctx.lineTo(x + 16, y - 3 + bob); ctx.lineTo(x + 22, y - 8 + bob); ctx.stroke();
+        }
       } else {
         ctx.fillStyle = '#823110';
         ctx.fillRect(x - 11, y - 7 + bob, 22, 17);
@@ -2908,6 +3625,24 @@ export function renderMiniCharacterSvg(charId) {
   }
   if (charId === 'fakeid') {
     return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#0d1c28"/><circle cx="15" cy="14" r="7.4" fill="#27384d"/><path d="M15 6.6a7.4 7.4 0 0 1 0 14.8z" fill="#38bdf8"/><rect x="11.2" y="12.5" width="2.6" height="2.2" fill="#0a121d"/><rect x="16.4" y="12.5" width="2.6" height="2.2" fill="#0a121d"/><rect x="7" y="22" width="16" height="12" fill="#1b3145"/><rect x="23" y="15" width="10" height="8" fill="#f1f5f9"/><rect x="24.5" y="16.5" width="3.5" height="3.5" fill="#fb7185"/></svg>`;
+  }
+  const meta = ALL_HACKERS_BY_ID[charId];
+  if (meta && meta.sprite) {
+    const sp = meta.sprite;
+    const acc = meta.accent || '#fbbf24';
+    const props = {
+      bell: `<path d="M23 22a4.5 4.5 0 0 1 9 0l1.5 4.5h-12z" fill="${acc}"/><circle cx="27.5" cy="28" r="1.8" fill="${sp.visor}"/>`,
+      list: `<rect x="23" y="15" width="9" height="12" fill="#f5fcff"/><rect x="24.6" y="17.5" width="5.8" height="1.8" fill="${acc}"/><rect x="24.6" y="20.6" width="4.8" height="1.8" fill="${acc}"/><rect x="24.6" y="23.6" width="5.8" height="1.8" fill="${acc}"/>`,
+      hook: `<path d="M27 13v10a3 3 0 0 0 6 0" fill="none" stroke="${acc}" stroke-width="2.2" stroke-linecap="round"/>`,
+      qr: `<rect x="23" y="15" width="10" height="10" fill="#f5fcff"/><rect x="24.5" y="16.5" width="2.6" height="2.6" fill="#090e14"/><rect x="29" y="16.5" width="2.6" height="2.6" fill="#090e14"/><rect x="24.5" y="21" width="2.6" height="2.6" fill="#090e14"/><rect x="29.4" y="21.4" width="2" height="2" fill="#090e14"/>`,
+      tower: `<path d="M24 27l3.5-12L31 27" fill="none" stroke="${acc}" stroke-width="2" stroke-linejoin="round"/><circle cx="27.5" cy="14" r="2.2" fill="${sp.visor}"/>`,
+      antenna: `<line x1="27.5" y1="27" x2="27.5" y2="15" stroke="${acc}" stroke-width="2"/><path d="M24 14a4.5 4.5 0 0 0 0 5M31 14a4.5 4.5 0 0 1 0 5" fill="none" stroke="${sp.visor}" stroke-width="1.8" stroke-linecap="round"/>`,
+      question: `<circle cx="28" cy="21" r="5.5" fill="${acc}"/><text x="28" y="24.5" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#1b0b12">?</text>`,
+      rack: `<rect x="23" y="14" width="9.5" height="13" fill="#161b26" stroke="${acc}" stroke-width="1.4"/><rect x="24.8" y="16.5" width="6" height="1.8" fill="${acc}"/><rect x="24.8" y="20" width="6" height="1.8" fill="${acc}"/><rect x="24.8" y="23.5" width="6" height="1.8" fill="${acc}"/>`,
+      badge: `<circle cx="28" cy="21" r="5.4" fill="${acc}"/><path d="M25.6 21l1.6 1.7 3.2-3.4" fill="none" stroke="#0b1829" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
+      mail: `<rect x="22" y="17" width="11.5" height="8.5" fill="#f5fcff"/><path d="M22 17l5.75 4.5L33.5 17" fill="none" stroke="${acc}" stroke-width="1.8" stroke-linejoin="round"/>`
+    };
+    return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="${sp.head}"/><circle cx="15" cy="14" r="7.4" fill="${sp.body}" stroke="${sp.visor}" stroke-width="1.2"/><rect x="10" y="11.8" width="10.5" height="3.6" fill="${sp.visor}"/><rect x="12" y="12.6" width="2.2" height="2" fill="#f5fcff"/><rect x="16.4" y="12.6" width="2.2" height="2" fill="#f5fcff"/><rect x="7" y="22" width="16" height="12" fill="${sp.body}"/><rect x="7" y="22" width="16" height="2.8" fill="${sp.visor}"/>${props[sp.prop] || ''}</svg>`;
   }
   return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="#241308"/><circle cx="15" cy="14" r="7.6" fill="#171c28"/><rect x="9.5" y="11.5" width="12" height="3.8" fill="#ff4d6a"/><rect x="16.5" y="12.3" width="3.2" height="2" fill="#ffd257"/><rect x="8" y="22" width="16" height="12" fill="#823110"/><rect x="8" y="26" width="16" height="2.5" fill="#fbbf24"/><rect x="24" y="14" width="9" height="9" fill="#f5fcff"/><rect x="26" y="16" width="3" height="3" fill="#090e14"/></svg>`;
 }
